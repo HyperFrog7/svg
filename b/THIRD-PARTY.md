@@ -16,9 +16,8 @@ change the dependency and rerun the script.
 - `@mercuryworkshop/scramjet-controller` 0.1.0
 - `@mercuryworkshop/scramjet-utils` 0.1.0
 
-## Apache-2.0 (2)
+## Apache-2.0 (1)
 
-- `@material/material-color-utilities` 0.4.0
 - `hls.js` 1.7.4
 
 ## BSD-2-Clause (4)
@@ -28,10 +27,9 @@ change the dependency and rerun the script.
 - `domutils` 3.2.2, 4.0.2
 - `entities` 4.5.0, 6.0.1, 8.1.0
 
-## BSD-3-Clause (6)
+## BSD-3-Clause (5)
 
 - `@lit-labs/ssr-dom-shim` 1.6.0
-- `@lit/react` 1.0.8
 - `@lit/reactive-element` 2.1.2
 - `lit` 3.3.3
 - `lit-element` 4.2.2
@@ -44,16 +42,11 @@ change the dependency and rerun the script.
 - `meriyah` 6.1.4
 - `semver` 7.8.6
 
-## MIT (42)
+## MIT (34)
 
 - `@babel/runtime` 7.29.10
 - `@fastify/deepmerge` 3.2.4
-- `@floating-ui/core` 1.8.0
-- `@floating-ui/dom` 1.8.0
-- `@floating-ui/utils` 0.2.12
-- `@m3e/react` 2.13.5
-- `@m3e/web` 2.13.5
-- `@mercuryworkshop/bare-mux` 2.1.9 — license from LICENSE file: Copyright 2024 Mercury Workshop Inc., MIT text
+- `@mercuryworkshop/bare-mux` 2.1.9, license from LICENSE file: Copyright 2024 Mercury Workshop Inc., MIT text
 - `@mercuryworkshop/proxy-transports` 1.0.2
 - `@supabase/auth-js` 2.118.0
 - `@supabase/functions-js` 2.118.0
@@ -63,13 +56,10 @@ change the dependency and rerun the script.
 - `@supabase/storage-js` 2.118.0
 - `@supabase/supabase-js` 2.118.0
 - `@titaniumnetwork-dev/ultraviolet` 3.2.10
-- `@types/react` 19.3.0
 - `@types/trusted-types` 2.0.7
 - `astring` 1.9.0
 - `clone-regexp` 3.0.0
-- `composed-offset-position` 0.0.6
 - `convert-hrtime` 5.0.0
-- `csstype` 3.2.3
 - `dom-serializer` 2.0.0, 3.1.1
 - `events` 3.3.0
 - `function-timeout` 0.1.1
@@ -133,7 +123,7 @@ the file.
 | Brave filter-list catalog | MPL-2.0 | https://github.com/brave/adblock-resources |
 | Brave adblock resources (`brave-resources.json`) | MPL-2.0 | https://github.com/brave/adblock-rust (`data/brave/`) |
 
-`adblock-wasm/lists/brave-resources.json` is Brave's own resource set — the
+`adblock-wasm/lists/brave-resources.json` is Brave's own resource set, the
 redirect bodies and bundled scriptlets its engine is tested against, trimmed to
 the names the filter lists above actually reference. Several entries are uBO's
 redirect resources, so the GPL-3.0 terms above apply to those bodies as well.
