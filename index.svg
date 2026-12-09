@@ -162,12 +162,24 @@
       }
     });
   }
+  /*
+   * A few attempts with a pause between them. A file CDN can answer a script it
+   * has not indexed yet with a refusal, which looks exactly like a browser that
+   * cannot run a worker; waiting a moment and asking again is the difference
+   * between a mirror that starts and one that hands the reader an unisolated
+   * page on its first visit after a deploy.
+   */
+  var wait = function (ms) {
+    return new Promise(function (done) { setTimeout(done, ms); });
+  };
+  var attempts = 0;
   var start = function () {
     say("connecting");
     if (!canWorker || fallbackFresh()) {
       fallback();
       return;
     }
+    attempts += 1;
     navigator.serviceWorker.register(new URL(L.sw, here).href, { scope: new URL("./", here).href })
       .then(function (registration) {
         /*
@@ -206,12 +218,15 @@
           worker.postMessage({ ld: "prepare" });
         }), 12000);
       })
-      /*
-       * A failed activation is a slow edge, not a browser without workers, so
-       * it retries the same address. The reload path carries the three-try
-       * guard and only calls the fallback once retrying has stopped helping.
-       */
-      .then(function () { reload(); }, function () { reload(); });
+      .then(function () { reload(); }, function () {
+        if (attempts >= 3) {
+          // Three refusals in a row is this mirror, not a slow edge.
+          fallback();
+          return;
+        }
+        say("retrying");
+        return wait(2000 * attempts).then(start);
+      });
   };
   start();
 })();]]></script><script><![CDATA[(()=>{if(!window.__driftBoot)return;var splash=document.getElementById("splash"),root=document.getElementById("root");if(!splash||!root)return;var hide=function(){splash.classList.add("gone");setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},400)};if(root.childElementCount)return hide();var observer=new MutationObserver(function(){if(root.childElementCount){observer.disconnect();hide()}});observer.observe(root,{childList:true});setTimeout(hide,30000)})();]]></script><script><![CDATA[if(window.__driftBoot){import("./app/assets/index-BSDi5RvX.js").catch(function(error){var root=document.getElementById("root");if(root)root.textContent="Drift failed to start: "+(error&&error.message?error.message:error);});}]]></script></body></html></foreignObject></svg>
