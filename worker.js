@@ -1,4 +1,10 @@
-const appRoot = new URL(".", self.location.href);
+/*
+ * Where this worker's own files are. Registered directly, that is the script's
+ * directory. Imported into another worker, `self.location` is the *importing*
+ * script, not this file, so the importer names the directory first: the SVG
+ * mirror imports this worker from the root and keeps the payload under `b/`.
+ */
+const appRoot = new URL(self.__driftAppRoot || ".", self.location.href);
 importScripts(
   new URL("runtime/e2b749.js", appRoot).href,
   new URL("runtime-2/a1.js", appRoot).href,

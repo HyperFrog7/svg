@@ -42,7 +42,7 @@ change the dependency and rerun the script.
 - `meriyah` 6.1.4
 - `semver` 7.8.6
 
-## MIT (34)
+## MIT (36)
 
 - `@babel/runtime` 7.29.10
 - `@fastify/deepmerge` 3.2.4
@@ -57,6 +57,8 @@ change the dependency and rerun the script.
 - `@supabase/supabase-js` 2.118.0
 - `@titaniumnetwork-dev/ultraviolet` 3.2.10
 - `@types/trusted-types` 2.0.7
+- `@xterm/addon-fit` 0.11.0
+- `@xterm/xterm` 6.0.0
 - `astring` 1.9.0
 - `clone-regexp` 3.0.0
 - `convert-hrtime` 5.0.0
