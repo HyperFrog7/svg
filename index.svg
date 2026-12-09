@@ -109,6 +109,9 @@
    * page: handing the address over there leaves the reader on a third-party URL
    * with an app that cannot proxy, which is exactly what a fallback must not do.
    */
+  // The day-long memory of "this browser cannot isolate", set by the fallback
+  // and read before the worker is tried again.
+  var FLAG = "__ld1";
   var fallback = function () {
     try {
       localStorage.setItem(FLAG, String(Date.now()));
@@ -131,6 +134,18 @@
     } catch (error) {
       return false;
     }
+  };
+  /*
+   * A bounded wait: a promise that resolves with null when the budget passes,
+   * so a worker that never answers still lets the page finish instead of
+   * hanging on a splash forever.
+   */
+  var after = function (promise, ms) {
+    return new Promise(function (done) {
+      var timer = setTimeout(function () { done(null); }, ms);
+      promise.then(function (value) { clearTimeout(timer); done(value); },
+        function () { clearTimeout(timer); done(null); });
+    });
   };
   var prepared = null;
   if (canWorker) {
