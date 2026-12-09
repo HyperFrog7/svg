@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="color-scheme" content="dark"/><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20128%22%20role%3D%22img%22%20aria-label%3D%22Drift%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23aac7ff%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M16%2044%20C%2032%2032%2C%2048%2032%2C%2064%2044%20S%2092%2056%2C%20102%2044%22%2F%3E%3Cpath%20d%3D%22M16%2084%20C%2032%2072%2C%2048%2072%2C%2064%2084%20S%2092%2096%2C%20102%2084%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"/><title>Drift</title><style>#splash{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:radial-gradient(90% 70% at 50% 12%,#10161f 0%,#070a0e 70%);font:400 13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;transition:opacity .35s ease}#splash.gone{opacity:0;pointer-events:none}#splash .board{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 30px}#splash .word{font-family:"Outfit",system-ui,-apple-system,sans-serif;font-weight:500;font-size:27px;letter-spacing:.34em;color:#e7edf8;text-indent:.34em}#splash .track{width:208px;height:2px;background:#1a222d;overflow:hidden;border-radius:1px}#splash .track i{display:block;width:34%;height:100%;border-radius:1px;background:#3ecf8e;animation:drift-crawl 1.05s cubic-bezier(.6,.05,.35,.95) infinite}@keyframes drift-crawl{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}#splash .row{display:flex;align-items:center;gap:12px;color:#77839a;font-size:12px}#splash .row[data-state="bad"]{color:#d98a8a}#splash #retry{display:none;padding:0;color:#9fb4d8;font:inherit;background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}#splash .row[data-state="bad"] #retry{display:inline}#splash .stamp{position:fixed;right:14px;bottom:12px;color:#2f3947;font-size:10px;letter-spacing:.08em}html,body{margin:0;min-height:100%;background:#0b1220}</style></head><body><div id="splash"><div class="board"><div class="word">drift</div><div class="track"><i></i></div><div class="row" id="row"><span id="cap">starting</span><button type="button" id="retry">try again</button></div></div><div class="stamp" id="stamp"></div></div><div id="root"></div><script>(() => {
+  var REPO = "HyperFrog7/svg";
+  var REF = "main";
+  var FILE = "index.svg";
+  var ENTRY = "./app/assets/index-BIx8tdg-.js";
+  var STYLES = ["./app/assets/utilities-Nk4kqqOr.css","./app/assets/index-Kh3KObdC.css"];
+  var VENDORS = ["./app/runtime/a91f2c.js","./app/runtime/c4e81b.js"];
+  var HOSTS = ["cdn.jsdelivr.net","fastly.jsdelivr.net","gcore.jsdelivr.net","testingcf.jsdelivr.net","quantil.jsdelivr.net"];
+  var here = new URL(location.href);
+  var cap = document.getElementById("cap");
+  var open = document.getElementById("open");
+  var say = function (text) { if (cap) cap.textContent = text; };
+  var trim = function (path) { return path.replace(/^\.\//, ""); };
+  var baseAt = function (host, rev) {
+    return "https://" + host + "/gh/" + REPO + "@" + rev + "/";
+  };
+  var probe = function (host, rev) {
+    return new Promise(function (done) {
+      var timer = setTimeout(function () { settle(false); }, 6000);
+      var settle = function (ok) { clearTimeout(timer); done(ok); };
+      fetch(baseAt(host, rev) + FILE, { cache: "no-store", credentials: "omit", mode: "cors" })
+        .then(function (response) { settle(response.ok); }, function () { settle(false); });
+    });
+  };
+  var pick = function (rev) {
+    return new Promise(function (done) {
+      var left = HOSTS.length;
+      var settled = false;
+      HOSTS.forEach(function (host) {
+        probe(host, rev).then(function (ok) {
+          left -= 1;
+          if (ok && !settled) { settled = true; done(host); }
+          else if (left === 0 && !settled) done(null);
+        });
+      });
+    });
+  };
+  var hideWhenMounted = function () {
+    var splash = document.getElementById("splash");
+    var root = document.getElementById("root");
+    if (!splash || !root) return;
+    var hide = function () {
+      splash.classList.add("gone");
+      setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 400);
+    };
+    if (root.childElementCount) return hide();
+    var observer = new MutationObserver(function () {
+      if (root.childElementCount) { observer.disconnect(); hide(); }
+    });
+    observer.observe(root, { childList: true });
+    setTimeout(hide, 30000);
+  };
+  var loadStyle = function (href) {
+    return new Promise(function (done) {
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      link.onload = done;
+      link.onerror = done;
+      document.head.appendChild(link);
+    });
+  };
+  var loadScript = function (src) {
+    return new Promise(function (done, fail) {
+      var script = document.createElement("script");
+      script.src = src;
+      script.async = false;
+      script.onload = function () { done(); };
+      script.onerror = function () { fail(new Error("Could not load " + src)); };
+      document.head.appendChild(script);
+    });
+  };
+  var fail = function (error) {
+    say("Drift could not start: " + (error && error.message ? error.message : error));
+  };
+  var boot = function (host, rev) {
+    var base = baseAt(host, rev);
+    say("Loading Drift from " + host + "…");
+    var baseElement = document.createElement("base");
+    baseElement.href = base;
+    document.head.insertBefore(baseElement, document.head.firstChild);
+    if (open) open.href = base + FILE;
+    var styles = STYLES.map(function (path) { return loadStyle(base + trim(path)); });
+    var scripts = VENDORS.reduce(function (chain, path) {
+      return chain.then(function () { return loadScript(base + trim(path)); });
+    }, Promise.resolve());
+    return Promise.all([Promise.all(styles), scripts]).then(function () {
+      return import(base + trim(ENTRY));
+    }).then(hideWhenMounted, function (error) { throw error; });
+  };
+  var start = function (sha) {
+    say(sha ? "Picking a mirror…" : "Loading the build…");
+    pick(sha || REF).then(function (host) {
+      if (host) return boot(host, sha || REF);
+      if (!sha) return boot(HOSTS[0], REF);
+      return pick(REF).then(function (branchHost) {
+        return boot(branchHost || HOSTS[0], REF);
+      });
+    }).catch(fail);
+  };
+  var pin = here.searchParams.get("build");
+  if (pin && /^[0-9a-f]{40}$/.test(pin)) {
+    start(pin);
+    return;
+  }
+  say("Checking the current build…");
+  var api = "https://api.github.com/repos/" + REPO;
+  var options = { cache: "no-store", headers: { accept: "application/vnd.github+json" } };
+  var read = function (path) {
+    return new Promise(function (done) {
+      var timer = setTimeout(function () { done(null); }, 5000);
+      fetch(api + path, options)
+        .then(function (response) {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.json();
+        })
+        .then(function (data) { clearTimeout(timer); done(data); },
+          function () { clearTimeout(timer); done(null); });
+    });
+  };
+  var commitOf = function (data) {
+    return data && data.object && data.object.type === "commit" &&
+      /^[0-9a-f]{40}$/.test(data.object.sha) ? data.object.sha : null;
+  };
+  read("/git/ref/heads/" + REF)
+    .then(function (data) {
+      return commitOf(data) || read("/commits/" + REF).then(function (commit) {
+        return commit && /^[0-9a-f]{40}$/.test(commit.sha) ? commit.sha : null;
+      });
+    })
+    .then(start)
+    .catch(function () { start(null); });
+})();</script></body></html>
