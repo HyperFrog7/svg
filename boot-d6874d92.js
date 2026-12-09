@@ -545,7 +545,13 @@ function readImage(url) {
  * back to the same metadata blocks.
  */
 async function manifestSlice(url, manifest, from, to) {
-  const base = new URL("./", url);
+  /*
+   * A manifest carries `base` when its parts are published elsewhere, which is
+   * how this mirror points at the distro repository instead of carrying sixty
+   * megabytes of disk image itself. Without it the parts sit beside the
+   * manifest, which is what a locally split image looks like.
+   */
+  const base = typeof manifest.base === "string" ? new URL(manifest.base, url) : new URL("./", url);
   const pieces = [];
   let offset = 0;
   for (const part of manifest.parts) {

@@ -46,5 +46,6 @@
    "size": 1286144,
    "sha256": "864b85241e269b04d062401e93660094955b19379fc4280df42703a73f1ecd57"
   }
- ]
+ ],
+ "base": "https://cdn.jsdelivr.net/gh/HyperFrog7/drift-distro@d15f9565edb80c48b4f4a1f8743ba395140df6d0/"
 }
