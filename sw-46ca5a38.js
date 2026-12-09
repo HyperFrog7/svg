@@ -21,16 +21,15 @@
 // and precaches the boot/warm lists into `ld-1`. Requests for payload files are
 // answered from that cache first, then from `b/` beside the document.
 //
-// `index.svg?build=<commit>` is still the always-latest handover: the commit's
-// payload document is served at the branch URL with a `<base>` that points its
-// relative paths into that commit's `b/` directory.
+// A navigation to a shell document is answered with the payload document once a
+// manifest is held, under the same address, so the reader keeps the URL they
+// opened and the app gets the COOP/COEP pair a file CDN will not send.
 
 const CONFIG = {"dir":"b/","ref":"main","entry":"index.svg","docs":["index.svg","latest.svg","index.xml","index.html"],"keys":["MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgQA9LnCB+3ADSlt5IuOJTg+25LYo8k8VJsbG+dcxWsZLyu7ajLh1PPIqa+sgw0gqQdK1i+/kSWLU1QUegHsjFA=="],"heads":{"https":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy50bmV0bm9jcmVzdWJ1aHRpZy53YXIvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="],"http":[],"fresh":["L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy50bmV0bm9jcmVzdWJ1aHRpZy53YXIvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo"]},"homes":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="],"away":["webblox/"]};
 
 const SCOPE = new URL(self.registration.scope);
 const SCOPE_PATH = SCOPE.pathname;
 const CACHE = "ld-1";
-const COMMIT = /^[0-9a-f]{40}$/;
 const SHELL_DOCUMENT = /\/(?:index|latest)\.(?:svg|xml)$/;
 const PLAYER_DOCUMENT = /\/webblox\/player\.html$/;
 const ENTRY_ONLY = new URL(self.location.href).searchParams.has("entry");
@@ -355,16 +354,12 @@ self.addEventListener("message", (event) => {
   else if (event.source) event.source.postMessage(message);
 });
 
-// `/gh/<owner>/<repo>@<ref>/index.svg` -> the same payload directory at
-// `@<commit>`.
-function commitRoot(url, build) {
-  const source = new URL(url.href);
-  source.pathname = url.pathname.replace(/@[^/]*(\/[^/]*)$/, `@${build}$1`);
-  source.search = "";
-  return source;
-}
-
-function withCommitBase(bytes, root, dir) {
+/*
+ * The payload document is served at the mirror root, so its relative paths have
+ * to point back into the payload directory: one `<base>`, and the app resolves
+ * every asset against `b/` exactly as it does in `dist/`.
+ */
+function withBase(bytes, root, dir) {
   const text = new TextDecoder().decode(bytes);
   const head = /<head(\s[^>]*)?>/i;
   if (!head.test(text)) return bytes;
@@ -401,7 +396,7 @@ async function payloadDocument(file, base, { cache = true } = {}) {
     const store = await caches.open(CACHE);
     const hit = await store.match(new URL(CONFIG.dir + file, SCOPE));
     if (hit) {
-      return withCommitBase(new Uint8Array(await hit.arrayBuffer()), base, CONFIG.dir);
+      return withBase(new Uint8Array(await hit.arrayBuffer()), base, CONFIG.dir);
     }
   }
   const upstream = await fetch(new URL(CONFIG.dir + file, base).href, {
@@ -413,7 +408,7 @@ async function payloadDocument(file, base, { cache = true } = {}) {
     redirect: "follow"
   });
   if (!upstream.ok) throw new Error("payload missing");
-  return withCommitBase(new Uint8Array(await upstream.arrayBuffer()), base, CONFIG.dir);
+  return withBase(new Uint8Array(await upstream.arrayBuffer()), base, CONFIG.dir);
 }
 
 const CHECK_MS = 60_000;
@@ -438,23 +433,11 @@ async function manifestMoved() {
   return !state.manifest || found.manifest.seq > state.manifest.seq;
 }
 
-async function fetchDocument(url, { build }) {
+async function fetchDocument(url) {
   await booted;
   const name = /\/([^/]+)$/.exec(url.pathname)?.[1] ?? CONFIG.entry;
   const payloadName = name === "latest.svg" ? "index.svg" : name;
   const type = contentTypeOf(url.pathname);
-
-  // A commit's copy is immutable and belongs to that commit's payload. A commit
-  // the CDN does not have yet falls back to the branch's own payload: the
-  // handover is an optimisation, not the only way to start.
-  if (build) {
-    try {
-      const bytes = await payloadDocument(payloadName, commitRoot(url, build), { cache: false });
-      return new Response(bytes, { headers: shellResponseHeaders(type) });
-    } catch {
-      // Fall through to the branch payload below.
-    }
-  }
 
   if (state.manifest && url.searchParams.get("ld") !== "0" && !(await manifestMoved())) {
     try {
@@ -508,12 +491,9 @@ self.addEventListener("fetch", (event) => {
       return;
     }
     if (svg) {
-      const requested = url.searchParams.get("build");
-      const build = requested !== null && COMMIT.test(requested) ? requested : null;
-      // `?build` is the app's committed handover: the payload document runs,
-      // with its relative paths pointed into that commit's `b/`. Every other
-      // navigation is the loader shell, which is the same document either way.
-      event.respondWith(fetchDocument(url, { build }));
+      // One address, two answers: the loader until a manifest is in hand, the
+      // app after it. Nothing in the URL says which.
+      event.respondWith(fetchDocument(url));
       return;
     }
     return;
