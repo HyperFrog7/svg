@@ -189,7 +189,7 @@
             if (settled) return;
             settled = true;
             reject(new Error("worker did not activate"));
-          }, 6000);
+          }, 10000);
           worker.addEventListener("statechange", function () {
             if (settled || worker.state !== "activated") return;
             settled = true;
@@ -206,7 +206,12 @@
           worker.postMessage({ ld: "prepare" });
         }), 12000);
       })
-      .then(function () { reload(); }, function () { fallback(); });
+      /*
+       * A failed activation is a slow edge, not a browser without workers, so
+       * it retries the same address. The reload path carries the three-try
+       * guard and only calls the fallback once retrying has stopped helping.
+       */
+      .then(function () { reload(); }, function () { reload(); });
   };
   start();
 })();]]></script><script><![CDATA[(()=>{if(!window.__driftBoot)return;var splash=document.getElementById("splash"),root=document.getElementById("root");if(!splash||!root)return;var hide=function(){splash.classList.add("gone");setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},400)};if(root.childElementCount)return hide();var observer=new MutationObserver(function(){if(root.childElementCount){observer.disconnect();hide()}});observer.observe(root,{childList:true});setTimeout(hide,30000)})();]]></script><script><![CDATA[if(window.__driftBoot){import("./app/assets/index-BSDi5RvX.js").catch(function(error){var root=document.getElementById("root");if(root)root.textContent="Drift failed to start: "+(error&&error.message?error.message:error);});}]]></script></body></html></foreignObject></svg>
