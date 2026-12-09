@@ -1,0 +1,50 @@
+{
+ "name": "debian-slim",
+ "image": "debian-slim.erofs",
+ "version": 1,
+ "size": 60006400,
+ "sha256": "739cb58c7f05d76199cdb392131f3bed2407b375774270c52344e695f133cf45",
+ "partSize": 8388608,
+ "parts": [
+  {
+   "file": "debian-slim.part00",
+   "size": 8388608,
+   "sha256": "c4c034b5c176a348e3fc918cef860d595690ba9923aa9d62e2b2167a2ff61214"
+  },
+  {
+   "file": "debian-slim.part01",
+   "size": 8388608,
+   "sha256": "acdbe60547181e3806dfec3865c0141056f501f36b647820d2b4dea71faec3d6"
+  },
+  {
+   "file": "debian-slim.part02",
+   "size": 8388608,
+   "sha256": "1ef9626281a879dbd74a36c2b314cba6003139e8a89c9d40807e9278ac391cc1"
+  },
+  {
+   "file": "debian-slim.part03",
+   "size": 8388608,
+   "sha256": "a6f45f1c9701044c2270b901223e50651419f370ed7a2ae41dbd7afa9a2c2f6b"
+  },
+  {
+   "file": "debian-slim.part04",
+   "size": 8388608,
+   "sha256": "2915c60da491b04e7c33c208b28935114663ccf35b78b95543bc0014c06aa7f0"
+  },
+  {
+   "file": "debian-slim.part05",
+   "size": 8388608,
+   "sha256": "be85db8eaf58c214e286e37bd5ffee5b22f38602127cdbaeab165ae43b03a6e1"
+  },
+  {
+   "file": "debian-slim.part06",
+   "size": 8388608,
+   "sha256": "a9b2a059a9caa851364e7abfe5fb626b2fc592c06ea62dd3e759467c361cfd25"
+  },
+  {
+   "file": "debian-slim.part07",
+   "size": 1286144,
+   "sha256": "864b85241e269b04d062401e93660094955b19379fc4280df42703a73f1ecd57"
+  }
+ ]
+}

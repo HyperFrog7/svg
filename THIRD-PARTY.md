@@ -138,3 +138,19 @@ this repository can carry.
 Drift itself is licensed under AGPL-3.0-only (see `LICENSE`). The corresponding
 source for every build served to a network user is this repository:
 https://github.com/HyperFrog7/drift
+
+## Fetched at runtime, not vendored
+
+These are imported from jsDelivr at a version pinned in source, on first use.
+They are not in the repository or in `dist/`.
+
+- [unkernel](https://github.com/pithings/unkernel) (`src/app/linux.ts`) builds
+  the guest kernel and the emulator behind `drift://linux`. The package is
+  `MIT AND GPL-2.0-only`: the JavaScript SDK is MIT, the kernel is Linux 7.3
+  under GPL-2.0, and its own `THIRD-PARTY.md` lists what else it carries.
+- [wland](https://github.com/pithings/wland) (`src/app/linuxDesktop.ts`) is the
+  Wayland compositor that shows the guest's windows in the tab. MIT.
+
+The Debian root filesystem the page serves is Debian's own packages under their
+own licenses; the image is built by `scripts/build-linux-slim.mjs` and is not
+committed.
