@@ -20,7 +20,7 @@
   mirror();new MutationObserver(mirror).observe(root,{attributes:true});
 })();]]></script></head><body><div id="splash"><svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Drift"><g fill="none" stroke="#aac7ff" stroke-width="12" stroke-linecap="round"><path d="M16 44 C 32 32, 48 32, 64 44 S 92 56, 102 44"/><path d="M16 84 C 32 72, 48 72, 64 84 S 92 96, 102 84"/></g></svg><div class="word">drift</div><div class="track"><i></i></div><div class="row" id="row"><span id="cap">connecting</span><button type="button" id="retry">try again</button></div><div class="stamp" id="stamp"></div></div><div id="root"></div><script src="./app/runtime/a91f2c.js"></script><script src="./app/runtime/c4e81b.js"></script><script><![CDATA[(function(){var u=new URL(location.href),p=u.pathname,m=p.split("/"),gh=m.indexOf("gh");var seg=gh>=0?m[gh+2]:"",at=seg.indexOf("@"),ref=at>0?seg.slice(at+1):"";window.__driftBoot=u.searchParams.has("build")||u.searchParams.has("v")||u.searchParams.has("ld")||/^[0-9a-f]{40}$/.test(ref)})();]]></script><script><![CDATA[(() => {
   if (window.__driftBoot) return;
-  var L = {"entry":"index.svg","dir":"app/","sw":"boot-57b6193f.js"};
+  var L = {"entry":"index.svg","dir":"app/","sw":"boot-57b6193f.js","homes":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="]};
   var here = new URL(location.href);
   var doc = (/\/([^/]+)$/.exec(here.pathname) || [])[1] || "index.svg";
   // The payload keeps the same three document names, so a reader who opened
@@ -43,13 +43,17 @@
   };
   if (stamp) stamp.textContent = "build " + String(L.sw).replace(/^boot-|\.js$/g, "");
   if (retry) retry.addEventListener("click", function () { location.reload(); });
-  // The reader who opened index.xml or index.html gets the same document name
-  // back in app mode, so the address never jumps to a different spelling.
-  var appModeUrl = function () {
-    var url = new URL(payloadName, here);
-    url.searchParams.set("v", "1");
-    return url;
+  // Manifest fields travel reversed and base64-encoded, the way the mirror
+  // family does it: the list is data, and no host is readable until a script
+  // decides to use it.
+  var decode = function (value) {
+    try { return [...atob(value)].reverse().join(""); } catch (error) { return ""; }
   };
+  var urlish = function (text) { return /^https?:\/\//.test(text) ? text : ""; };
+  var homes = (L.homes || []).map(decode).map(urlish).filter(Boolean);
+  var homeBase = function (home) { return (home.indexOf("{ref}") >= 0 ? home.replace("{ref}", ref) : home); };
+  var entryAt = function (home) { return new URL(homeBase(home) + L.entry, here); };
+  var hereIsHome = function (home) { return here.href.indexOf(homeBase(home)) === 0; };
   var after = function (promise, ms) {
     return new Promise(function (done) {
       var timer = setTimeout(function () { done(null); }, ms);
@@ -61,9 +65,42 @@
   // and it never painted. When the worker cannot answer, the loader hands the
   // address itself to the app instead: the entry document in app mode, which
   // boots inline and needs no worker to paint.
-  var handOver = function () {
+  // App mode is the entry document with the mode query: the same address, one
+  // document, the app booted inline. A frame of the payload document inside the
+  // loader was one SVG document nesting another and never painted.
+  var appMode = function (home) {
+    var url = home ? new URL(payloadName, entryAt(home)) : new URL(payloadName, here);
+    url.searchParams.set("v", "1");
+    return url;
+  };
+  var handOver = function (home) {
     say("opening");
-    location.replace(appModeUrl().href);
+    location.replace(appMode(home).href);
+  };
+  // A home that answers its own entry document is a home worth starting from.
+  // The host this document came from is skipped: it is the one that just failed.
+  var probe = function (home) {
+    return new Promise(function (done) {
+      var timer = setTimeout(function () { done(false); }, 6000);
+      fetch(entryAt(home).href, { cache: "no-store", credentials: "omit", mode: "cors" })
+        .then(function (response) { clearTimeout(timer); done(response.ok); },
+          function () { clearTimeout(timer); done(false); });
+    });
+  };
+  var pickHome = function () {
+    var list = homes.filter(function (home) { return !hereIsHome(home); });
+    return new Promise(function (done) {
+      var left = list.length;
+      var settled = false;
+      if (left === 0) { done(""); return; }
+      list.forEach(function (home) {
+        probe(home).then(function (ok) {
+          left -= 1;
+          if (ok && !settled) { settled = true; done(home); }
+          else if (left === 0 && !settled) done("");
+        });
+      });
+    });
   };
   var canWorker = !!navigator.serviceWorker && self.isSecureContext;
   // A mirror opened inside someone else's frame cannot isolate itself; say so,
@@ -109,13 +146,13 @@
   // failure is remembered for a day so an unisolated browser is not asked again
   // on every visit.
   var FLAG = "__ld1";
-  var fallback = function () {
+  var fallback = function (home) {
     try {
       localStorage.setItem(FLAG, String(Date.now()));
     } catch (error) {
-      // Private modes refuse storage; the payload still loads.
+      // Private modes refuse storage; the app still loads.
     }
-    handOver();
+    handOver(home);
   };
   var fallbackFresh = function () {
     try {
@@ -142,7 +179,7 @@
   var start = function () {
     say("connecting");
     if (!canWorker || fallbackFresh()) {
-      fallback();
+      pickHome().then(fallback);
       return;
     }
     navigator.serviceWorker.register(new URL(L.sw, here).href, { scope: new URL("./", here).href })
@@ -166,7 +203,7 @@
           worker.postMessage({ ld: "prepare" });
         }), 12000);
       })
-      .then(function () { reload(); }, function () { fallback(); });
+      .then(function () { reload(); }, function () { pickHome().then(fallback); });
   };
   start();
 })();]]></script><script><![CDATA[(()=>{if(!window.__driftBoot)return;var splash=document.getElementById("splash"),root=document.getElementById("root");if(!splash||!root)return;var hide=function(){splash.classList.add("gone");setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash)},400)};if(root.childElementCount)return hide();var observer=new MutationObserver(function(){if(root.childElementCount){observer.disconnect();hide()}});observer.observe(root,{childList:true});setTimeout(hide,30000)})();]]></script><script><![CDATA[if(window.__driftBoot){import("./app/assets/index-BIx8tdg-.js").catch(function(error){var root=document.getElementById("root");if(root)root.textContent="Drift failed to start: "+(error&&error.message?error.message:error);});}]]></script></body></html></foreignObject></svg>
