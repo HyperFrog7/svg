@@ -219,13 +219,13 @@
         }), 12000);
       })
       .then(function () { reload(); }, function () {
-        if (attempts >= 3) {
-          // Three refusals in a row is this mirror, not a slow edge.
+        if (attempts >= 4) {
+          // Four refusals in a row is this mirror, not a slow edge.
           fallback();
           return;
         }
         say("retrying");
-        return wait(2000 * attempts).then(start);
+        return wait(1500 * attempts).then(start);
       });
   };
   start();
