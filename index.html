@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="color-scheme" content="dark"/><link rel="icon" href="data:image/svg+xml,%3Csvg%20class%3D%22mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20128%22%20role%3D%22img%22%20aria-label%3D%22Drift%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23aac7ff%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M16%2044%20C%2032%2032%2C%2048%2032%2C%2064%2044%20S%2092%2056%2C%20102%2044%22%2F%3E%3Cpath%20d%3D%22M16%2084%20C%2032%2072%2C%2048%2072%2C%2064%2084%20S%2092%2096%2C%20102%2084%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"/><title>Drift</title><style>#splash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(120% 90% at 50% 0%,#182742 0%,#0b1220 72%);font:400 14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .4s ease}#splash.gone{opacity:0;pointer-events:none}#splash .mark{width:88px;height:88px;filter:drop-shadow(0 10px 30px rgba(170,199,255,.35))}#splash .word{font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:600;font-size:30px;letter-spacing:.18em;color:#e8eefc}#splash .bar{width:132px;height:3px;border-radius:2px;background:#1c2a3f;overflow:hidden}#splash .bar i{display:block;width:38%;height:100%;border-radius:2px;background:linear-gradient(90deg,#3ecf8e,#5aa9ff);animation:drift-slide 1.15s ease-in-out infinite}@keyframes drift-slide{0%{transform:translateX(-120%)}100%{transform:translateX(330%)}}#splash .cap{font-size:12px;letter-spacing:.06em;color:#8b98ad}#splash #open{font-size:12px;color:#aac7ff;text-decoration:none;opacity:.8}#splash #open:hover{opacity:1;text-decoration:underline}html,body{margin:0;min-height:100%;background:#0b1220}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head><body><div id="splash"><svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Drift"><g fill="none" stroke="#aac7ff" stroke-width="12" stroke-linecap="round"><path d="M16 44 C 32 32, 48 32, 64 44 S 92 56, 102 44"/><path d="M16 84 C 32 72, 48 72, 64 84 S 92 96, 102 84"/></g></svg><div class="word">Drift</div><div class="bar"><i></i></div><div class="cap" id="cap">Loading the current build…</div><a id="open" href="?v=1" target="_blank" rel="noreferrer">Open in a new tab</a></div><script>(() => {
   if (window.__driftBoot) return;
-  var L = {"entry":"index.svg","dir":"b/","sw":"sw-468ff0c3.js","keys":["MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgQA9LnCB+3ADSlt5IuOJTg+25LYo8k8VJsbG+dcxWsZLyu7ajLh1PPIqa+sgw0gqQdK1i+/kSWLU1QUegHsjFA=="],"homes":["L25pYW1AZ3ZzL25vaXRhY3VkRS10ZmlyRC9oZy90ZW4ucnZpbGVkc2oubmRjLy86c3B0dGg=","L25pYW1AZ3ZzL25vaXRhY3VkRS10ZmlyRC9oZy9tb2Mua2NhaHRpZy53YXIvLzpzcHR0aA==","L25pYW1AZ3ZzL25vaXRhY3VkRS10ZmlyRC9oZy90ZW4ucnZpbGVkc2oueWx0c2FmLy86c3B0dGg=","L25pYW1AZ3ZzL25vaXRhY3VkRS10ZmlyRC9oZy90ZW4ucnZpbGVkc2ouZXJvY2cvLzpzcHR0aA==","L25pYW1AZ3ZzL25vaXRhY3VkRS10ZmlyRC9oZy90ZW4ucnZpbGVkc2ouZmNnbml0c2V0Ly86c3B0dGg=","L25pYW1AZ3ZzL25vaXRhY3VkRS10ZmlyRC9oZy90ZW4ucnZpbGVkc2oubGl0bmF1cS8vOnNwdHRo"],"heads":["L31mZXJ7QGd2cy9ub2l0YWN1ZEUtdGZpckQvaGcvdGVuLnJ2aWxlZHNqLm5kYy8vOnNwdHRo","L31mZXJ7L2d2cy9ub2l0YWN1ZEUtdGZpckQvbW9jLmtjYWh0aWcud2FyLy86c3B0dGg=","L31mZXJ7L2d2cy9ub2l0YWN1ZEUtdGZpckQvbW9jLnRuZXRub2NyZXN1YnVodGlnLndhci8vOnNwdHRo","L31mZXJ7QGd2cy9ub2l0YWN1ZEUtdGZpckQvaGcvdGVuLnJ2aWxlZHNqLnlsdHNhZi8vOnNwdHRo","L31mZXJ7QGd2cy9ub2l0YWN1ZEUtdGZpckQvaGcvdGVuLnJ2aWxlZHNqLmVyb2NnLy86c3B0dGg=","L31mZXJ7QGd2cy9ub2l0YWN1ZEUtdGZpckQvaGcvdGVuLnJ2aWxlZHNqLmZjZ25pdHNldC8vOnNwdHRo","L31mZXJ7QGd2cy9ub2l0YWN1ZEUtdGZpckQvaGcvdGVuLnJ2aWxlZHNqLmxpdG5hdXEvLzpzcHR0aA=="]};
+  var L = {"entry":"index.svg","dir":"b/","sw":"sw-0e1ca082.js","keys":["MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgQA9LnCB+3ADSlt5IuOJTg+25LYo8k8VJsbG+dcxWsZLyu7ajLh1PPIqa+sgw0gqQdK1i+/kSWLU1QUegHsjFA=="],"homes":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="],"heads":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy50bmV0bm9jcmVzdWJ1aHRpZy53YXIvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="]};
   var here = new URL(location.href);
   var parts = here.pathname.split("/");
   var gh = parts.indexOf("gh");
@@ -72,15 +72,23 @@
       });
     }).catch(function () { return null; });
   };
+  // Every mirror is a base with a {ref} slot, because the two families spell
+  // the path differently: jsDelivr takes /gh/owner/repo@ref/, raw.githack
+  // takes /owner/repo/ref/. One shape appended to either is how a probe used
+  // to ask raw.githack for /gh/, and a mirror that answers 404 forever.
   var urlAt = function (host, rev) {
-    var base = repo ? host + "/gh/" + owner + "/" + repo + "@" + rev + "/" : host + dir;
+    var base = host.indexOf("{ref}") >= 0
+      ? host.replace("{ref}", rev)
+      : (repo ? host + "/gh/" + owner + "/" + repo + "@" + rev + "/" : host + dir);
     return new URL(base + file);
   };
-  // The branch path stays in the address bar; the worker serves that commit.
+  // The branch path stays in the address bar; the worker serves the app at
+  // that same address once its manifest is in hand, so no query is needed to
+  // tell the two modes apart. A commit handover is the one exception: the
+  // worker needs to know which commit's payload to serve.
   var handover = function (host, sha) {
     var url = urlAt(host, ref);
     if (sha && ref !== sha) url.searchParams.set("build", sha);
-    else url.searchParams.set("v", Date.now().toString(36));
     if (open) open.href = url.href;
     return url;
   };
@@ -119,13 +127,27 @@
       "display-capture; encrypted-media; picture-in-picture; gamepad; screen-wake-lock");
     view.src = url.href;
     say("");
-    if (splash) {
+    if (splash && splash.parentNode) {
       splash.classList.add("gone");
       splash.parentNode.appendChild(view);
       setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 400);
+    } else {
+      document.body.appendChild(view);
     }
   };
   var canWorker = !!navigator.serviceWorker && self.isSecureContext;
+  // The mirror is a top-level document. A frame that cannot isolate itself says
+  // so to whatever put it there, which can then point a frame at the payload
+  // instead of nesting one loader inside another.
+  if (self !== top) {
+    try {
+      parent.postMessage({ ld: "nosw" }, "*");
+    } catch (error) {
+      // A parent that has already gone is a parent with nothing to tell.
+    }
+    say("Open this mirror in its own tab.");
+    return;
+  }
   var prepared = null;
   if (canWorker) {
     navigator.serviceWorker.addEventListener("message", function (message) {
@@ -140,6 +162,53 @@
       }
     });
   }
+  // A reload that lands back on the loader is the one failure that can loop:
+  // the worker is installed but not answering the navigation. Three tries in
+  // thirty seconds is a broken mirror, not a slow one.
+  var go = function (host, sha) {
+    var key = "__ld";
+    var tries = [];
+    try {
+      tries = JSON.parse(sessionStorage.getItem(key) || "[]").filter(function (at) {
+        return Date.now() - at < 30000;
+      });
+    } catch (error) {
+      tries = [];
+    }
+    if (tries.length >= 3) {
+      say("This build did not start. Reload the page to try again.");
+      return;
+    }
+    tries.push(Date.now());
+    try {
+      sessionStorage.setItem(key, JSON.stringify(tries));
+    } catch (error) {
+      // A browser with no session storage still gets the reload, it just
+      // loses the loop guard.
+    }
+    location.replace(handover(host, sha).href);
+  };
+  // A browser that cannot register a worker still gets the app: the payload
+  // document runs in a frame at whatever host answered, which is the same
+  // fallback the reference mirrors use. The failure is remembered for a day, so
+  // a browser that cannot isolate is not asked again on every visit.
+  var FALLBACK_KEY = "__ld1";
+  var FALLBACK_MS = 86400000;
+  var fallback = function (host) {
+    try {
+      localStorage.setItem(FALLBACK_KEY, String(Date.now()));
+    } catch (error) {
+      // Private modes refuse storage; the frame still works.
+    }
+    frame(new URL(L.dir + file, urlAt(host, ref)));
+  };
+  var fallbackFresh = function () {
+    try {
+      return Date.now() - Number(localStorage.getItem(FALLBACK_KEY) || 0) < FALLBACK_MS;
+    } catch (error) {
+      return false;
+    }
+  };
   var start = function (sha) {
     say(sha ? "Picking the fastest mirror…" : "Loading the build…");
     (repo ? readManifest() : Promise.resolve(null)).then(function (manifest) {
@@ -151,9 +220,9 @@
       }
       return pick(sha).then(function (host) {
         if (!host) host = here.origin;
-        if (!canWorker) {
-          var branch = urlAt(host, ref);
-          return frame(new URL(L.dir + file, branch));
+        if (!canWorker || fallbackFresh()) {
+          fallback(host);
+          return;
         }
         navigator.serviceWorker.register(new URL(L.sw, location.href).href,
           { scope: new URL("./", location.href).href })
@@ -173,11 +242,11 @@
           })
           .then(function (registration) {
             var worker = registration.active;
-            if (!worker) return null;
+            if (!worker) throw new Error("no active worker");
             return after(new Promise(function (done) { prepared = done; worker.postMessage({ ld: "prepare" }); }), 8000);
           })
-          .then(function () { location.replace(handover(host, sha).href); },
-            function () { location.replace(handover(host, sha).href); });
+          .then(function () { go(host, sha); },
+            function () { fallback(host); });
       });
     });
   };
