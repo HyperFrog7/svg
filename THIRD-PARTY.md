@@ -102,6 +102,7 @@ they are not in the generated table below.
 | runtime | version / commit | license | source | modifications |
 |---|---|---|---|---|
 | Scramjet | `@mercuryworkshop/scramjet` (see table) | AGPL-3.0-only | https://github.com/MercuryWorkshop/scramjet | none |
+| Scramjet v3 | 3.0.0-alpha.1, commit `5910487` | AGPL-3.0-only | https://github.com/MercuryWorkshop/scramjet | vendored build in `src/vendor/runtime-source/scramjet3/`, no release on npm (see its SOURCE.txt) |
 | Ramjet | 2.0.67-ramjet.3, `@ramjet/controller` 0.0.14, commit `86f9a059` | AGPL-3.0-only | https://gitlab.com/hackz00/ramjet | wasm re-optimized with wasm-opt; document caching and capture-budget changes on top (see `src/vendor/runtime-source/ramjet-assets/SOURCE.txt`) |
 | Sherpa | commit `caaf5dbf` | AGPL-3.0-only | https://github.com/bitball41/sherpa | none (see `src/vendor/runtime-source/sherpa-assets/`) |
 | Ultraviolet | `@titaniumnetwork-dev/ultraviolet` (see table) | MIT | https://github.com/titaniumnetwork-dev/Ultraviolet | none |

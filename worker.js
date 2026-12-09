@@ -10,7 +10,8 @@ importScripts(
   new URL("runtime-2/a1.js", appRoot).href,
   new URL("runtime-2/e5.js", appRoot).href,
   new URL("runtime-2/d4.js", appRoot).href,
-  new URL("runtime-4/controller.sw.js", appRoot).href
+  new URL("runtime-4/controller.sw.js", appRoot).href,
+  new URL("runtime-5/controller.sw.js", appRoot).href
 );
 
 // Keyword content filter, mirrored from BLOCKED_KEYWORDS in
@@ -453,6 +454,19 @@ addEventListener("fetch", (event) => {
     }
     uv ??= new UVServiceWorker();
     event.respondWith(routeDocument(() => uv.fetch(event), event));
+    return;
+  }
+  const scramjet3Controller = self.$bde89658ControllerV3;
+  if (scramjet3Controller !== undefined && scramjet3Controller.shouldRoute(event)) {
+    if (isNavigation(event.request)) {
+      const target = decodeScramjetTarget(event.request.url);
+      const keyword = target === null ? null : blockedKeywordIn(target);
+      if (keyword !== null) {
+        event.respondWith(blockedResponse(target, keyword));
+        return;
+      }
+    }
+    event.respondWith(routeDocument(() => scramjet3Controller.route(event), event));
     return;
   }
   const ramjetController = self.$ramjetController;
