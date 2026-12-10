@@ -148,8 +148,6 @@ They are not in the repository or in `dist/`.
   the guest kernel and the emulator behind `drift://linux`. The package is
   `MIT AND GPL-2.0-only`: the JavaScript SDK is MIT, the kernel is Linux 7.3
   under GPL-2.0, and its own `THIRD-PARTY.md` lists what else it carries.
-- [wland](https://github.com/pithings/wland) (`src/app/linuxDesktop.ts`) is the
-  Wayland compositor that shows the guest's windows in the tab. MIT.
 
 The Debian root filesystem the page serves is Debian's own packages under their
 own licenses; the image is built by `scripts/build-linux-slim.mjs` and is not
