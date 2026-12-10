@@ -1,0 +1,56 @@
+{
+ "name": "debian-console",
+ "image": "debian-console.erofs",
+ "version": 1,
+ "size": 69718016,
+ "sha256": "1f79eac180ce1094bf03eafa7208a51905684cd72d02622f40e7322b33b8c1c9",
+ "partSize": 8388608,
+ "parts": [
+  {
+   "file": "debian-console.part00",
+   "size": 8388608,
+   "sha256": "8a155ec0912c570f4df8664ed74f84d6eeb72650adbbe32286c1b4ee54f35607"
+  },
+  {
+   "file": "debian-console.part01",
+   "size": 8388608,
+   "sha256": "467600af15a7a5996cf76f939435e7c0cc825dbd51f9a2a193e1c7519c73b1dc"
+  },
+  {
+   "file": "debian-console.part02",
+   "size": 8388608,
+   "sha256": "4446d9eef117becbe00f9cd4d50762a11667a21ed04f7ab586a47afb924a7324"
+  },
+  {
+   "file": "debian-console.part03",
+   "size": 8388608,
+   "sha256": "862a94b84488022a3b90270f34983221a7c86fc05129ab9dff2563401f215412"
+  },
+  {
+   "file": "debian-console.part04",
+   "size": 8388608,
+   "sha256": "2194f70682be2fb8a786aada699eb36fef950e488b81d5c24ceac06fc877dd1f"
+  },
+  {
+   "file": "debian-console.part05",
+   "size": 8388608,
+   "sha256": "f5e0271e2eeeb956fcd46a25dc55d9cc2837413b2d4510939505cba70bd1782f"
+  },
+  {
+   "file": "debian-console.part06",
+   "size": 8388608,
+   "sha256": "ef4cc9aff8a53505cc891274b5ce235ed87e50c1e5945501d3c3ad2876c98586"
+  },
+  {
+   "file": "debian-console.part07",
+   "size": 8388608,
+   "sha256": "4ecdd48859dd1a86bf8c6f614739c467bb9c982205dee4a049573a77042b96ef"
+  },
+  {
+   "file": "debian-console.part08",
+   "size": 2609152,
+   "sha256": "b51fa9d2b56395c38e6581bb2c5e53c75fd9864474dc23079f19ea045a9d276a"
+  }
+ ],
+ "base": "https://raw.githubusercontent.com/HyperFrog7/drift-distro/46ed5ca9afe18815c7c93310de7d0e729f0ce2a7/"
+}
