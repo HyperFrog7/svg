@@ -2,50 +2,90 @@
  "name": "debian-slim",
  "image": "debian-slim.erofs",
  "version": 1,
- "size": 60006400,
- "sha256": "739cb58c7f05d76199cdb392131f3bed2407b375774270c52344e695f133cf45",
+ "size": 129888256,
+ "sha256": "43ad90b5e0f2afb8b12e5de7bb8c44cf7724df8800bbfc2fb24ef55837cd11d4",
  "partSize": 8388608,
  "parts": [
   {
    "file": "debian-slim.part00",
    "size": 8388608,
-   "sha256": "c4c034b5c176a348e3fc918cef860d595690ba9923aa9d62e2b2167a2ff61214"
+   "sha256": "18ebba5962051e9ef02fba55e7746426e5c217ac4d5c56e4d8e2e188cb090d7b"
   },
   {
    "file": "debian-slim.part01",
    "size": 8388608,
-   "sha256": "acdbe60547181e3806dfec3865c0141056f501f36b647820d2b4dea71faec3d6"
+   "sha256": "fb002db7f27ee23d7514365893117c52277f80b17c2641425b93ea95223f866d"
   },
   {
    "file": "debian-slim.part02",
    "size": 8388608,
-   "sha256": "1ef9626281a879dbd74a36c2b314cba6003139e8a89c9d40807e9278ac391cc1"
+   "sha256": "418bbe59482980d52b88284141201bb00a3f066643adf4230ac6f3e15c90e6df"
   },
   {
    "file": "debian-slim.part03",
    "size": 8388608,
-   "sha256": "a6f45f1c9701044c2270b901223e50651419f370ed7a2ae41dbd7afa9a2c2f6b"
+   "sha256": "4b97985b0e6d64fa289b0b33285f8bad165d3dc9ad576ea088d7ac9274528369"
   },
   {
    "file": "debian-slim.part04",
    "size": 8388608,
-   "sha256": "2915c60da491b04e7c33c208b28935114663ccf35b78b95543bc0014c06aa7f0"
+   "sha256": "5403cdda1a9b1249923f938d2b13619fd5451e44043f9eaad7b21273445f5e98"
   },
   {
    "file": "debian-slim.part05",
    "size": 8388608,
-   "sha256": "be85db8eaf58c214e286e37bd5ffee5b22f38602127cdbaeab165ae43b03a6e1"
+   "sha256": "532d45d6b89c331dbf14737df1feb5277c08e828454ac1db559ee2e0017b2a87"
   },
   {
    "file": "debian-slim.part06",
    "size": 8388608,
-   "sha256": "a9b2a059a9caa851364e7abfe5fb626b2fc592c06ea62dd3e759467c361cfd25"
+   "sha256": "8c7211aaddbe5c1e5f71b501142e98ccb5cb4832bbce7f76ffea10f2374c8fff"
   },
   {
    "file": "debian-slim.part07",
-   "size": 1286144,
-   "sha256": "864b85241e269b04d062401e93660094955b19379fc4280df42703a73f1ecd57"
+   "size": 8388608,
+   "sha256": "4e77f80af9e166e4ad5b458b6de33375f0ef3babdd75dd6a7ec12acb77f9db05"
+  },
+  {
+   "file": "debian-slim.part08",
+   "size": 8388608,
+   "sha256": "b33023f433f09610a60d0fc634f445a437d5a8e4a5d3aa647b2e9a4f6ab10749"
+  },
+  {
+   "file": "debian-slim.part09",
+   "size": 8388608,
+   "sha256": "c70aa3ec7267f3df5ad45fad1a8eaa181afd63419db0281c53ac8b2cfe0daea3"
+  },
+  {
+   "file": "debian-slim.part10",
+   "size": 8388608,
+   "sha256": "b1ab9ff0afe4a073aa653cf1a62bdc9401c1b54751f73bc649ea9eccd51ed042"
+  },
+  {
+   "file": "debian-slim.part11",
+   "size": 8388608,
+   "sha256": "85a073c473f8ad7b90cae426b768a5e94b92a190105a5a4b2b192d82c56b28c1"
+  },
+  {
+   "file": "debian-slim.part12",
+   "size": 8388608,
+   "sha256": "eb7ba2b59be215253665fcfd7a225ef03719d9c84031b0532b65dc0dc811ee84"
+  },
+  {
+   "file": "debian-slim.part13",
+   "size": 8388608,
+   "sha256": "ff260ce5f0b32ebabe0bfbfa066108a624496e8d7033a68908b4326079a74df1"
+  },
+  {
+   "file": "debian-slim.part14",
+   "size": 8388608,
+   "sha256": "9b3bb29407041bf76e83d01e677edd03459a529c0d76aa1b66c2b5e1c006f240"
+  },
+  {
+   "file": "debian-slim.part15",
+   "size": 4059136,
+   "sha256": "f028051a88ed29479a4eeedc22adc0a2abe378ade912f5cdfe304a6bb857ec0d"
   }
  ],
- "base": "https://cdn.jsdelivr.net/gh/HyperFrog7/drift-distro@d15f9565edb80c48b4f4a1f8743ba395140df6d0/"
+ "base": "https://raw.githubusercontent.com/HyperFrog7/drift-distro/8a8b87b55733b70b5a59c0c5956e682ded8cc927/"
 }
