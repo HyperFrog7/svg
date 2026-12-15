@@ -1,7 +1,7 @@
 // Shell worker for the `dist/svg` mirror (scope: the app directory).
 //
 // The shape follows breezeontop/svg and cherriunblocked/svg: root documents are
-// loader shells, the app and every asset live under `b/`, and `m.json` is a
+// loader shells, the app and every asset live under `p/`, and `mirror.json` is a
 // signed manifest listing what the mirror should boot, warm and leave alone.
 // This worker is the only piece that reads the manifest.
 //
@@ -17,22 +17,22 @@
 //     more specific scope) takes over with the same headers once active.
 //
 // The manifest adds mirror discovery and an update path: on `prepare` this
-// worker fetches `m.json` from the mirror heads, verifies its signature,
+// worker fetches `mirror.json` from the mirror heads, verifies its signature,
 // and precaches the boot/warm lists into `ld-1`. Requests for payload files are
-// answered from that cache first, then from `b/` beside the document.
+// answered from that cache first, then from `p/` beside the document.
 //
 // A navigation to a shell document is answered with the payload document once a
 // manifest is held, under the same address, so the reader keeps the URL they
 // opened and the app gets the COOP/COEP pair a file CDN will not send.
 
-const CONFIG = {"dir":"b/","ref":"main","entry":"index.svg","docs":["index.svg","index.html"],"keys":["MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgQA9LnCB+3ADSlt5IuOJTg+25LYo8k8VJsbG+dcxWsZLyu7ajLh1PPIqa+sgw0gqQdK1i+/kSWLU1QUegHsjFA=="],"heads":{"https":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy50bmV0bm9jcmVzdWJ1aHRpZy53YXIvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="],"http":[],"fresh":["L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy50bmV0bm9jcmVzdWJ1aHRpZy53YXIvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo"]},"homes":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="],"away":["webblox/","linux/"]};
+const CONFIG = {"dir":"p/","ref":"main","entry":"index.svg","docs":["index.svg","index.html"],"keys":["MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgQA9LnCB+3ADSlt5IuOJTg+25LYo8k8VJsbG+dcxWsZLyu7ajLh1PPIqa+sgw0gqQdK1i+/kSWLU1QUegHsjFA=="],"heads":{"https":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy50bmV0bm9jcmVzdWJ1aHRpZy53YXIvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="],"http":[],"fresh":["L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy50bmV0bm9jcmVzdWJ1aHRpZy53YXIvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo"]},"homes":["L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5uZGMvLzpzcHR0aA==","L31mZXJ7L2d2cy83Z29yRnJlcHlIL21vYy5rY2FodGlnLndhci8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai55bHRzYWYvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5lcm9jZy8vOnNwdHRo","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5mY2duaXRzZXQvLzpzcHR0aA==","L31mZXJ7QGd2cy83Z29yRnJlcHlIL2hnL3Rlbi5ydmlsZWRzai5saXRuYXVxLy86c3B0dGg="],"away":["webblox/","linux/"]};
 
 const SCOPE = new URL(self.registration.scope);
 const SCOPE_PATH = SCOPE.pathname;
 const CACHE = "ld-1";
 // The manifest this mirror publishes. The builder writes it beside the loader
 // under the same name, so the worker never guesses another mirror's filename.
-const MANIFEST = "m.json";
+const MANIFEST = "mirror.json";
 const SHELL_DOCUMENT = /\/(?:index|latest)\.(?:svg)$/;
 const PLAYER_DOCUMENT = /\/webblox\/player\.html$/;
 const ENTRY_ONLY = new URL(self.location.href).searchParams.has("entry");
@@ -136,7 +136,7 @@ function heads() {
 async function readManifest() {
   /*
    * The document's own directory comes first. A plain host (a static server, a
-   * Pages deploy, a fork) publishes m.json beside the loader, and asking it
+   * Pages deploy, a fork) publishes mirror.json beside the loader, and asking it
    * before the CDN is both faster and the only source that exists there. The
    * configured heads remain the fallback for a host that serves the loader but
    * lost its manifest.
@@ -387,9 +387,9 @@ function shellResponseHeaders(type) {
 }
 
 /*
- * The payload document is the app itself: the same bytes that live under `b/`,
+ * The payload document is the app itself: the same bytes that live under `p/`,
  * re-served at the mirror root with a `<base>` that points its relative paths
- * back into `b/`. A warm mirror answers from the manifest's cache, so a repeat
+ * back into `p/`. A warm mirror answers from the manifest's cache, so a repeat
  * visit starts without asking the CDN for the app at all. This is the document
  * a prepared mirror hands the browser in place of the loader, which is why the
  * address bar keeps the URL the reader typed.
@@ -706,7 +706,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // The payload is already under `b/`; answer it from the manifest's cache
+  // The payload is already under `p/`; answer it from the manifest's cache
   // before the network, so a warm mirror starts without re-downloading the
   // bundle. Anything else falls through to the proxy runtime below.
   if (url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
