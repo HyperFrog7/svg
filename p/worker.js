@@ -447,7 +447,7 @@ async function routeDocument(route, event) {
  * re-emitted as HTML with the isolation pair the shell expects. Once hydrogen
  * registers its own worker at `hydrogen/`, that worker owns the mount.
  */
-const hydrogenDocumentHeaders = {
+const hydrogenShellHeaders = {
   "Content-Type": "text/html; charset=utf-8",
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Embedder-Policy": "require-corp",
@@ -465,7 +465,7 @@ async function hydrogenDocumentResponse() {
       if (!response.ok) continue;
       const bytes = await response.arrayBuffer();
       if (bytes.byteLength === 0) continue;
-      return new Response(bytes, { status: 200, headers: hydrogenDocumentHeaders });
+      return new Response(bytes, { status: 200, headers: hydrogenShellHeaders });
     } catch {
       // Try the other spelling, then report the missing payload.
     }
