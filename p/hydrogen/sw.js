@@ -79,6 +79,38 @@ function notePhase(name, at) {
 }
 const ORIGIN_PARAM = "__hydrogen_site";
 
+/**
+ * The shell's own files beside this worker.
+ *
+ * A frame isolated with require-corp can start a worker only from a script
+ * that carries the isolation pair itself, and a file CDN sends neither on a
+ * plain asset. This worker owns the mount, so it re-emits those files with the
+ * headers instead of passing them through.
+ */
+const SHELL_ASSETS = new Set([
+  "sw.js",
+  "engine.js",
+  "engine-worker.js",
+  "libcurl.wasm",
+  "warp-core.wasm"
+]);
+
+async function isolatedShellAsset(request) {
+  const response = await fetch(request);
+  if (!response.ok) return response;
+  const headers = new Headers(response.headers);
+  for (const name of ["content-encoding", "content-length", "transfer-encoding"]) {
+    headers.delete(name);
+  }
+  headers.set("cross-origin-embedder-policy", "require-corp");
+  headers.set("cross-origin-resource-policy", "same-origin");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 /** The site's own query, with this profile's parameters cut off the end. */
 function siteSearchOf(url) {
   const search = url.search;
@@ -594,6 +626,47 @@ function ask(payload) {
 }
 
 /**
+ * The shell document itself, fetched from its directory.
+ *
+ * A host that gives this profile only a path may type index.html as text/plain
+ * or answer a directory request with a listing, so once the worker owns the
+ * mount it answers the shell's own reloads from the real bytes. Without this a
+ * CDN-served copy reloads out of worker mode on the first registration.
+ */
+const SHELL_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-embedder-policy": "require-corp",
+  "cross-origin-resource-policy": "cross-origin",
+  "cache-control": "no-store"
+};
+
+async function shellDocumentResponse() {
+  const root = new URL(MOUNT_PATH, self.location.origin);
+  for (const name of ["served.html", "index.html"]) {
+    try {
+      const response = await fetch(new URL(name, root).href, {
+        cache: "no-store",
+        credentials: "same-origin",
+        mode: "same-origin"
+      });
+      if (!response.ok) continue;
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength === 0) continue;
+      return new Response(bytes, { status: 200, headers: SHELL_HEADERS });
+    } catch {
+      // Try the other spelling, then let the host answer.
+    }
+  }
+  const fallback = await fetch(new URL(MOUNT_PATH, self.location.origin).href, {
+    cache: "no-store",
+    credentials: "same-origin",
+    mode: "same-origin"
+  });
+  return fallback;
+}
+
+/**
  * The site a plain document address belongs to, from the route the page sent.
  *
  * The page registers the address before it navigates, so a fresh navigation
@@ -681,6 +754,22 @@ self.addEventListener("fetch", (event) => {
     url.searchParams.has(ORIGIN_PARAM) || url.pathname.startsWith(DOCUMENT_PREFIX);
   const route = legacy ? null : plainRoute(url, request, event);
   if (!legacy && route === null) {
+    if (request.mode === "navigate" && url.pathname === MOUNT_PATH) {
+      stats.documents += 1;
+      event.respondWith(
+        shellDocumentResponse().catch((error) =>
+          plainPage(500, `the shell could not be read: ${error instanceof Error ? error.message : String(error)}`)
+        )
+      );
+      return;
+    }
+    const asset = url.origin === self.location.origin && url.pathname.startsWith(MOUNT_PATH)
+      ? url.pathname.slice(MOUNT_PATH.length)
+      : "";
+    if (SHELL_ASSETS.has(asset)) {
+      event.respondWith(isolatedShellAsset(request));
+      return;
+    }
     stats.passed += 1;
     return;
   }

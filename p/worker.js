@@ -5,6 +5,7 @@
  * mirror imports this worker from the root and keeps the payload under `p/`.
  */
 const appRoot = new URL(self.__driftAppRoot || ".", self.location.href);
+const hydrogenRoot = new URL("hydrogen/", appRoot).pathname;
 importScripts(
   new URL("runtime/e2b749.js", appRoot).href,
   new URL("runtime-2/a1.js", appRoot).href,
@@ -439,9 +440,85 @@ async function routeDocument(route, event) {
   return isNavigation(event.request) ? ensureDocumentIsolation(response) : response;
 }
 
+/**
+ * Hydrogen's shell lives under this worker's scope, and this worker is more
+ * specific than a mirror's outer shell worker, so the first load of the shell
+ * is answered here. The file comes from the same payload directory and is
+ * re-emitted as HTML with the isolation pair the shell expects. Once hydrogen
+ * registers its own worker at `hydrogen/`, that worker owns the mount.
+ */
+const hydrogenDocumentHeaders = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
+  "Cross-Origin-Resource-Policy": "cross-origin",
+  "Cache-Control": "no-store"
+};
+
+async function hydrogenDocumentResponse() {
+  for (const name of ["index.html", "served.html"]) {
+    try {
+      const response = await fetch(new URL(`hydrogen/${name}`, appRoot).href, {
+        cache: "no-store",
+        credentials: "same-origin"
+      });
+      if (!response.ok) continue;
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength === 0) continue;
+      return new Response(bytes, { status: 200, headers: hydrogenDocumentHeaders });
+    } catch {
+      // Try the other spelling, then report the missing payload.
+    }
+  }
+  return new Response("hydrogen shell is missing from this build", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" }
+  });
+}
+
+/**
+ * The isolation pair on hydrogen's own scripts and wasm, for the same reason
+ * the document carries it: a require-corp frame cannot start a worker from a
+ * response that lacks the pair, and a file CDN sends only a resource policy.
+ */
+async function hydrogenAssetResponse(request) {
+  const response = await fetch(request);
+  if (!response.ok) return response;
+  const headers = new Headers(response.headers);
+  for (const name of ["Content-Encoding", "Content-Length", "Transfer-Encoding"]) {
+    headers.delete(name);
+  }
+  headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+  headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 addEventListener("fetch", (event) => {
   if (new URL(event.request.url).pathname.startsWith(new URL("runtime-3/", appRoot).pathname)) {
     return;
+  }
+  {
+    const url = new URL(event.request.url);
+    const shellPath =
+      url.pathname === hydrogenRoot ||
+      url.pathname === `${hydrogenRoot}index.html` ||
+      url.pathname === `${hydrogenRoot}served.html`;
+    if (url.origin === self.location.origin && shellPath && isNavigation(event.request)) {
+      event.respondWith(hydrogenDocumentResponse());
+      return;
+    }
+    if (
+      url.origin === self.location.origin &&
+      url.pathname.startsWith(hydrogenRoot) &&
+      !isNavigation(event.request)
+    ) {
+      event.respondWith(hydrogenAssetResponse(event.request));
+      return;
+    }
   }
   if (event.request.url.startsWith(uvRoutePrefix)) {
     if (isNavigation(event.request)) {

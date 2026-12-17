@@ -495,6 +495,9 @@ async function hydrogenDocument() {
 function hydrogenAssetResponse(response, key) {
   if (!key.startsWith("hydrogen/")) return response;
   const headers = new Headers(response.headers);
+  for (const name of ["content-encoding", "content-length", "transfer-encoding"]) {
+    headers.delete(name);
+  }
   headers.set("cross-origin-resource-policy", "same-origin");
   headers.set("cross-origin-embedder-policy", "require-corp");
   return new Response(response.body, {
