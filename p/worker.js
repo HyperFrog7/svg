@@ -481,7 +481,7 @@ async function hydrogenDocumentResponse() {
  * the document carries it: a require-corp frame cannot start a worker from a
  * response that lacks the pair, and a file CDN sends only a resource policy.
  */
-async function hydrogenAssetResponse(request) {
+async function isolatedHydrogenAsset(request) {
   const response = await fetch(request);
   if (!response.ok) return response;
   const headers = new Headers(response.headers);
@@ -516,7 +516,7 @@ addEventListener("fetch", (event) => {
       url.pathname.startsWith(hydrogenRoot) &&
       !isNavigation(event.request)
     ) {
-      event.respondWith(hydrogenAssetResponse(event.request));
+      event.respondWith(isolatedHydrogenAsset(event.request));
       return;
     }
   }
