@@ -735,7 +735,7 @@ self.addEventListener("fetch", (event) => {
     // rewrite, which is this one, and a probe reading the page cannot see them:
     // the document's phases are the half of the boot that is entirely ours, so a
     // report without them cannot say which pass to make cheaper.
-    const body = JSON.stringify({ now: Date.now(), phases, marks: globalThis.__walkMarks ?? [], timings: globalThis.__hydrogenTimings ?? null, stats });
+    const body = JSON.stringify({ now: Date.now(), phases, marks: globalThis.__walkMarks ?? [], timings: globalThis.__hydrogenTimings ?? null, memoryCap: MEMORY_CACHE_MAX_BYTES, stats });
     event.respondWith(
       new Response(body, {
         status: 200,
@@ -876,7 +876,10 @@ let assetCache = null;
  * worker; this one only ever holds what `storableFor` already allowed, and
  * it is bounded so a media-heavy session evicts instead of growing.
  */
-const MEMORY_CACHE_MAX_BYTES = 64 * 1024 * 1024;
+const LOW_END_WORKER =
+  (navigator.hardwareConcurrency || 8) <= 4 ||
+  (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4);
+const MEMORY_CACHE_MAX_BYTES = LOW_END_WORKER ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
 const memoryCache = new Map();
 let memoryBytes = 0;
 
