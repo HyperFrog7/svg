@@ -143,6 +143,48 @@ let channel = null;
 let serial = 0;
 const waiting = new Map();
 /**
+ * Pages asked to reconnect their port after this worker restarted.
+ *
+ * An idle worker is killed and later restarted with empty memory: no channel,
+ * no owners. Until a page re-hellos, every asset it is asked for fails 503
+ * and every document ask fails outright — which is how a long Discord
+ * session used to lose all its images at once until the shell reloaded.
+ * waitForHello asks every client to reconnect (the page side listens for
+ * "rehello" and re-hellos with its existing token, in hybrid.js) and waits
+ * a short grace for one of them to land.
+ */
+const helloWaiters = [];
+function waitForHello(timeoutMs = 3000) {
+  if (channel !== null) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const waiter = { resolve: null };
+    const timer = setTimeout(() => {
+      const at = helloWaiters.indexOf(waiter);
+      if (at !== -1) {
+        helloWaiters.splice(at, 1);
+      }
+      resolve(false);
+    }, timeoutMs);
+    waiter.resolve = (value) => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+    helloWaiters.push(waiter);
+    self.clients
+      .matchAll({ includeUncontrolled: true })
+      .then((clients) => {
+        for (const client of clients) {
+          try {
+            client.postMessage({ hydrogen: "hybrid", type: "rehello" });
+          } catch (error) {}
+        }
+      })
+      .catch(() => {});
+  });
+}
+/**
  * Documents the page handed over before it navigated.
  *
  * The page can rewrite a document before the frame asks for it, so the ordinary
@@ -351,6 +393,10 @@ self.addEventListener("activate", (event) => {
  */
 function onPageMessage(data) {
   if (data === null || typeof data !== "object" || data.hydrogen !== "hybrid") {
+    return;
+  }
+  if (data.type === "ping") {
+    channel?.postMessage({ hydrogen: "hybrid", type: "ping-pong", nonce: data.nonce });
     return;
   }
   if (data.type === "phase") {
@@ -601,6 +647,9 @@ self.addEventListener("message", (event) => {
     version: VERSION,
     prefix: DOCUMENT_PREFIX
   });
+  for (const waiter of helloWaiters.splice(0)) {
+    waiter.resolve(true);
+  }
 });
 
 /**
@@ -611,7 +660,10 @@ self.addEventListener("message", (event) => {
  * meantime. The timeout is generous: a cold relay plus a large page is seconds,
  * and a worker that gives up early turns a slow page into a broken one.
  */
-function ask(payload) {
+async function ask(payload) {
+  if (channel === null && !owners.has(payload.token)) {
+    await waitForHello();
+  }
   return new Promise((resolve, reject) => {
     const page = owners.get(payload.token) ?? channel;
     if (page === null || page === undefined) {
@@ -776,6 +828,30 @@ self.addEventListener("fetch", (event) => {
       : "";
     if (SHELL_ASSETS.has(asset)) {
       event.respondWith(isolatedShellAsset(request));
+      return;
+    }
+    // A navigation this worker cannot route after a restart: its route
+    // registrations lived in this worker's memory, which is gone. Ask the
+    // page to reconnect (it re-registers its route and held document with
+    // the same token), then look once more before giving up to the network.
+    if (request.mode === "navigate" && channel === null) {
+      event.respondWith(
+        (async () => {
+          const back = await waitForHello();
+          if (back) {
+            const deadline = Date.now() + 1500;
+            while (Date.now() < deadline) {
+              const retry = plainRoute(url, request, event);
+              if (retry !== null) {
+                stats.documents += 1;
+                return serveDocument(url, request, retry);
+              }
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+          }
+          return fetch(request);
+        })().catch(() => fetch(request))
+      );
       return;
     }
     stats.passed += 1;
@@ -1228,7 +1304,10 @@ async function serveAsset(url, request) {
     return plainPage(400, "that is not an asset address");
   }
   if (channel === null) {
-    return plainPage(503, "the page that carries this profile is not listening");
+    const back = await waitForHello();
+    if (!back || channel === null) {
+      return plainPage(503, "the page that carries this profile is not listening");
+    }
   }
   const id = ++serial;
   const startedAt = Date.now();
