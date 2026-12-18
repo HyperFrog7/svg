@@ -812,9 +812,17 @@ async function serveSubresource(url, request) {
   // difference between a revisit and a first visit.
   const cacheable = request.method === "GET" && request.headers.get("range") === null;
   if (cacheable) {
+    const held = memoryLookup(request.url);
+    if (held !== null) {
+      stats.memoryHits = (stats.memoryHits ?? 0) + 1;
+      return held;
+    }
     const kept = await cacheLookup(request.url);
     if (kept !== null) {
       stats.cacheHits = (stats.cacheHits ?? 0) + 1;
+      try {
+        memoryStore(request.url, kept, kept.clone());
+      } catch {}
       return kept;
     }
   }
@@ -854,6 +862,81 @@ const CACHE_NAME = `hydrogen-subresources-${VERSION}`;
 /** A body above this is a video or a bundle nobody opens twice from cache. */
 const CACHE_MAX_BYTES = 8 * 1024 * 1024;
 let assetCache = null;
+
+/**
+ * The same kept subresources, held in this worker's memory in front of the
+ * storage cache.
+ *
+ * A CacheStorage match is storage IO, and a page of parser-blocking scripts
+ * pays it one script at a time: on a warm Twitch visit each cached script
+ * still cost about 2 ms of resource time, over a hundred scripts in series.
+ * The worker stays alive across the shell pages of one browser context, so
+ * the bodies it already handed out can be handed out again from a Map. The
+ * storage cache remains the durable copy and the only one that survives the
+ * worker; this one only ever holds what `storableFor` already allowed, and
+ * it is bounded so a media-heavy session evicts instead of growing.
+ */
+const MEMORY_CACHE_MAX_BYTES = 64 * 1024 * 1024;
+const memoryCache = new Map();
+let memoryBytes = 0;
+
+function memoryLookup(href) {
+  const held = memoryCache.get(href);
+  if (held === undefined) {
+    return null;
+  }
+  // A hit is a use: the oldest entry is the eviction candidate.
+  memoryCache.delete(href);
+  memoryCache.set(href, held);
+  try {
+    return new Response(held.body.slice(0), {
+      status: held.status,
+      statusText: held.statusText,
+      headers: held.headers
+    });
+  } catch {
+    memoryCache.delete(href);
+    memoryBytes -= held.body.byteLength;
+    return null;
+  }
+}
+
+/** Buffer one kept body into the memory cache, without holding up its reply. */
+function memoryStore(href, answer, copy) {
+  if ([204, 205, 304].includes(answer.status)) {
+    return;
+  }
+  void copy
+    .arrayBuffer()
+    .then((buffer) => {
+      const body = new Uint8Array(buffer);
+      if (body.byteLength > CACHE_MAX_BYTES || body.byteLength > MEMORY_CACHE_MAX_BYTES) {
+        return;
+      }
+      const previous = memoryCache.get(href);
+      if (previous !== undefined) {
+        memoryCache.delete(href);
+        memoryBytes -= previous.body.byteLength;
+      }
+      memoryCache.set(href, {
+        body,
+        status: answer.status ?? 200,
+        statusText: answer.statusText ?? "",
+        headers: [...answer.headers]
+      });
+      memoryBytes += body.byteLength;
+      while (memoryBytes > MEMORY_CACHE_MAX_BYTES && memoryCache.size > 1) {
+        const oldest = memoryCache.keys().next().value;
+        if (oldest === href) {
+          break;
+        }
+        memoryBytes -= memoryCache.get(oldest).body.byteLength;
+        memoryCache.delete(oldest);
+      }
+      stats.memoryStores = (stats.memoryStores ?? 0) + 1;
+    })
+    .catch(() => undefined);
+}
 
 async function cacheOpen() {
   if (assetCache !== null || typeof caches !== "object" || caches === undefined) {
@@ -937,12 +1020,17 @@ function keepSubresource(href, answer) {
   // A streamed body is cloned rather than read: the frame is already eating the
   // one that was handed to it, and a clone pays for the bytes once.
   let copy = null;
+  let memoryCopy = null;
   try {
     copy = answer.clone();
+    memoryCopy = answer.clone();
   } catch {
     return;
   }
   stats.cacheStores = (stats.cacheStores ?? 0) + 1;
+  if (memoryCopy !== null) {
+    memoryStore(href, answer, memoryCopy);
+  }
   void cacheOpen()
     .then((cache) => (cache === null ? undefined : cache.put(href, copy)))
     .catch(() => undefined);
