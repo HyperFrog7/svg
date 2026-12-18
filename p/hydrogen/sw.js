@@ -15,6 +15,9 @@
  * a dead page is noticed.
  */
 const VERSION = "hydrogen-hybrid-1";
+const TEXT_ENCODER = new TextEncoder();
+const CACHE_MAX_AGE = /max-age\s*=\s*(\d+)/;
+const CACHE_MEDIA_TYPE = /^(?:video|audio)\//;
 /** How long one streamed subresource waits for the page before giving up. */
 const ASSET_WAIT_MS = 20000;
 /**
@@ -48,6 +51,8 @@ const TOKEN_PARAM = "__hydrogen_frame";
  */
 const phases = [];
 const PHASE_CAP = 60;
+const PHASES_URL = new URL("./phases", self.location.href).href;
+const PHASES_PATH = new URL(PHASES_URL).pathname;
 let pendingPhases = [];
 let phaseFlush = 0;
 function notePhase(name, at) {
@@ -57,6 +62,9 @@ function notePhase(name, at) {
     phases.shift();
   }
   pendingPhases.push(one);
+  if (pendingPhases.length > PHASE_CAP) {
+    pendingPhases.splice(0, pendingPhases.length - PHASE_CAP);
+  }
   if (phaseFlush !== 0) {
     return;
   }
@@ -70,7 +78,7 @@ function notePhase(name, at) {
     if (batch.length === 0) {
       return;
     }
-    fetch(new URL("./phases", self.location.href).href, {
+    fetch(PHASES_URL, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(batch)
@@ -720,7 +728,7 @@ self.addEventListener("fetch", (event) => {
   }
   // An intercept list, not a pass-through list: anything outside this prefix is
   // left to the network, so a mistake here cannot serve the shell from a cache.
-  if (url.pathname === new URL("./phases", self.location.href).pathname) {
+  if (url.pathname === PHASES_PATH) {
     // Read from outside the page on purpose: the page may be the thing that is
     // blocked, and a report it has to run cannot exist then.
     // The walk's own marks ride along. They are set in whichever scope ran the
@@ -877,11 +885,19 @@ function storableFor(headers) {
   let cacheControl = "";
   let vary = "";
   let type = "";
-  for (const [name, value] of headers ?? []) {
-    const lowered = String(name).toLowerCase();
-    if (lowered === "cache-control") cacheControl = String(value).toLowerCase();
-    else if (lowered === "vary") vary = String(value).toLowerCase();
-    else if (lowered === "content-type") type = String(value).toLowerCase();
+  if (headers !== null && headers !== undefined) {
+    if (typeof headers.get === "function") {
+      cacheControl = (headers.get("cache-control") ?? "").toLowerCase();
+      vary = (headers.get("vary") ?? "").toLowerCase();
+      type = (headers.get("content-type") ?? "").toLowerCase();
+    } else {
+      for (const [name, value] of headers) {
+        const lowered = String(name).toLowerCase();
+        if (lowered === "cache-control") cacheControl = String(value).toLowerCase();
+        else if (lowered === "vary") vary = String(value).toLowerCase();
+        else if (lowered === "content-type") type = String(value).toLowerCase();
+      }
+    }
   }
   if (cacheControl === "" || vary.includes("cookie") || vary.trim() === "*") {
     return 0;
@@ -889,7 +905,7 @@ function storableFor(headers) {
   if (cacheControl.includes("no-store") || cacheControl.includes("private")) {
     return 0;
   }
-  const maxAge = /max-age\s*=\s*(\d+)/.exec(cacheControl);
+  const maxAge = CACHE_MAX_AGE.exec(cacheControl);
   const age = maxAge === null ? 0 : Number(maxAge[1]);
   if (cacheControl.includes("immutable") && age === 0) {
     return 86400;
@@ -899,7 +915,7 @@ function storableFor(headers) {
   }
   // A script's bytes are worth keeping; a picture's too. A media body is not: it
   // is asked for by range and by a player that does its own buffering.
-  if (/^(?:video|audio)\//.test(type)) {
+  if (CACHE_MEDIA_TYPE.test(type)) {
     return 0;
   }
   return age;
@@ -910,7 +926,7 @@ function keepSubresource(href, answer) {
   if (!(answer instanceof Response)) {
     return;
   }
-  const permission = storableFor([...answer.headers]);
+  const permission = storableFor(answer.headers);
   if (permission === 0) {
     return;
   }
@@ -1351,14 +1367,13 @@ function documentResponse(html, target, finalUrl, token) {
  * is a tab that never fires its load event.
  */
 function documentStream(entry, target, token) {
-  const encoder = new TextEncoder();
   return new Response(
     new ReadableStream({
       start(controller) {
         entry.controller = controller;
         entry.flush = (text) => {
           try {
-            controller.enqueue(encoder.encode(text));
+            controller.enqueue(TEXT_ENCODER.encode(text));
           } catch {
             entry.controller = null;
             entry.flush = null;
