@@ -1185,45 +1185,62 @@ class ArithModel {
     this.freq[63] = 7; this.freq[38] = 7; this.freq[61] = 7; this.freq[37] = 5;
     this.freq[58] = 4; this.freq[1] = 28;
     for (let b = 0; b < 24; b++) if (this.freq[b] < 6) this.freq[b] = 6;
-    this.cum = new Uint32Array(257);
-    this.rebuild();
+    this.bit = new Int32Array(257);
+    this.build();
   }
-  rebuild() {
-    let c = 0;
-    for (let i = 0; i < 256; i++) { this.cum[i] = c; c += this.freq[i]; }
-    this.cum[256] = c;
-    this.total = c;
+  build() {
+    this.bit.fill(0);
+    let total = 0;
+    for (let i = 0; i < 256; i++) { this.bit[i + 1] = this.freq[i]; total += this.freq[i]; }
+    for (let i = 1; i <= 256; i++) {
+      const j = i + (i & -i);
+      if (j <= 256) this.bit[j] += this.bit[i];
+    }
+    this.total = total;
   }
+  prefix(count) {
+    let s = 0;
+    for (let i = count; i > 0; i -= i & -i) s += this.bit[i];
+    return s;
+  }
+  cumOf(sym) { return this.prefix(sym); }
   adapt(sym) {
     this.freq[sym] += 1;
-    for (let i = sym + 1; i <= 256; i++) this.cum[i] += 1;
+    for (let i = sym + 1; i <= 256; i += i & -i) this.bit[i] += 1;
     this.total += 1;
     if (this.total >= 16384) {
-      let c = 0;
-      for (let i = 0; i < 256; i++) { this.freq[i] = (this.freq[i] + 1) >> 1; this.cum[i] = c; c += this.freq[i]; }
-      this.cum[256] = c;
-      this.total = c;
+      for (let i = 0; i < 256; i++) this.freq[i] = (this.freq[i] + 1) >> 1;
+      this.build();
     }
   }
   find(target) {
-    let lo = 0, hi = 256;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (this.cum[mid + 1] <= target) lo = mid + 1; else hi = mid;
+    let idx = 0;
+    for (let step = 256; step > 0; step >>= 1) {
+      const nxt = idx + step;
+      if (nxt <= 256 && this.bit[nxt] <= target) {
+        target -= this.bit[nxt];
+        idx = nxt;
+      }
     }
-    return lo;
+    return idx;
   }
 }
 function arithEncode(input) {
   const HALF = 1 << 15, QUARTER = 1 << 14, THREE_Q = 3 << 14, MASK = 0xffff;
   const model = new ArithModel();
-  const bits = [];
-  let low = 0, high = MASK, pending = 0;
-  const outBit = (b) => { bits.push(b); for (let i = 0; i < pending; i++) bits.push(1 - b); pending = 0; };
+  const bytes = [];
+  let bitBuf = 0, bitCnt = 0, pending = 0;
+  const pushBit = (x) => {
+    bitBuf = (bitBuf << 1) | x;
+    if (++bitCnt === 8) { bytes.push(bitBuf & 0xff); bitBuf = 0; bitCnt = 0; }
+  };
+  const outBit = (b) => { pushBit(b); for (let i = 0; i < pending; i++) pushBit(1 - b); pending = 0; };
+  let low = 0, high = MASK;
   for (const sym of input) {
     const range = high - low + 1;
-    high = low + Math.floor(range * model.cum[sym + 1] / model.total) - 1;
-    low = low + Math.floor(range * model.cum[sym] / model.total);
+    const cumLo = model.cumOf(sym);
+    high = low + Math.floor(range * (cumLo + model.freq[sym]) / model.total) - 1;
+    low = low + Math.floor(range * cumLo / model.total);
     for (;;) {
       if (high < HALF) outBit(0);
       else if (low >= HALF) { outBit(1); low -= HALF; high -= HALF; }
@@ -1235,10 +1252,9 @@ function arithEncode(input) {
     model.adapt(sym);
   }
   pending += 1;
-  if (low < QUARTER) outBit(0); else outBit(1);
-  const bytes = new Uint8Array(Math.ceil(bits.length / 8));
-  for (let i = 0; i < bits.length; i++) if (bits[i]) bytes[i >> 3] |= 1 << (7 - (i & 7));
-  return bytes;
+  outBit(low < QUARTER ? 0 : 1);
+  if (bitCnt > 0) bytes.push((bitBuf << (8 - bitCnt)) & 0xff);
+  return Uint8Array.from(bytes);
 }
 function arithDecode(input, length) {
   const HALF = 1 << 15, QUARTER = 1 << 14, THREE_Q = 3 << 14, MASK = 0xffff;
@@ -1258,8 +1274,9 @@ function arithDecode(input, length) {
     const cumValue = Math.floor(((value - low + 1) * model.total - 1) / range);
     const sym = model.find(cumValue);
     out[n] = sym;
-    high = low + Math.floor(range * model.cum[sym + 1] / model.total) - 1;
-    low = low + Math.floor(range * model.cum[sym] / model.total);
+    const cumLo = model.cumOf(sym);
+    high = low + Math.floor(range * (cumLo + model.freq[sym]) / model.total) - 1;
+    low = low + Math.floor(range * cumLo / model.total);
     for (;;) {
       if (high < HALF) {}
       else if (low >= HALF) { value -= HALF; low -= HALF; high -= HALF; }
