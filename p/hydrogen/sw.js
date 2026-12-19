@@ -1115,6 +1115,37 @@ function keepSubresource(href, answer) {
     .catch(() => undefined);
 }
 
+/**
+ * One asset target, decoded from its opaque form.
+ *
+ * The mirror of encodeTarget in hybrid.js: the bytes after the token segment
+ * are base64url of (mark + URL) XORed with the token segment's own bytes.
+ * Throws on anything that is not that shape, which the callers already treat
+ * as an unreadable address. Old percent-encoded addresses do not decode
+ * here and fail closed; a page and its worker update together on reload, so
+ * no mixed generation is expected to survive one navigation.
+ */
+function decodeTarget(encoded, token) {
+  let binary = String(encoded).replaceAll("-", "+").replaceAll("_", "/");
+  while (binary.length % 4 !== 0) {
+    binary += "=";
+  }
+  const bytes = Uint8Array.from(atob(binary), (ch) => ch.charCodeAt(0));
+  const key = new TextEncoder().encode(String(token || "hydrogen"));
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] ^= key[i % key.length] ^ ((i * 31) & 0xff);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function assetTokenOf(rest, cut) {
+  try {
+    return decodeURIComponent(rest.slice(0, cut));
+  } catch {
+    return rest.slice(0, cut);
+  }
+}
+
 /** What an asset address names, or `null` when it names nothing readable. */
 function kindOfAsset(url) {
   const rest = url.pathname.slice(ASSET_PREFIX.length);
@@ -1124,7 +1155,7 @@ function kindOfAsset(url) {
   }
   let target = "";
   try {
-    target = decodeURIComponent(rest.slice(cut + 1));
+    target = decodeTarget(rest.slice(cut + 1), assetTokenOf(rest, cut));
   } catch {
     return null;
   }
@@ -1156,7 +1187,7 @@ async function serveAssetStreamed(url, request, kind) {
   }
   let target = "";
   try {
-    target = decodeURIComponent(rest.slice(cut + 1));
+    target = decodeTarget(rest.slice(cut + 1), assetTokenOf(rest, cut));
   } catch {
     return null;
   }
@@ -1287,7 +1318,7 @@ async function serveAsset(url, request) {
   let target = "";
   let kind = "asset";
   try {
-    target = decodeURIComponent(rest.slice(cut + 1));
+    target = decodeTarget(rest.slice(cut + 1), assetTokenOf(rest, cut));
   } catch {
     return plainPage(400, "that asset address is not readable");
   }
