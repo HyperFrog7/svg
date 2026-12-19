@@ -1193,18 +1193,32 @@ function splitTarget(text) {
     const mark = value.slice(0, 2);
     return mark.length === 2 && mark.charAt(1) === "/" ? ASSET_KINDS[mark.charAt(0)] : undefined;
   };
-  if (text[0] === "a" || text[0] === "b") {
-    const scheme = text[0] === "b" ? "https://" : "http://";
-    const body = text.slice(1);
-    const named = namedOf(body);
-    return named !== undefined
-      ? { scheme, kind: named, rest: body.slice(2) }
-      : { scheme, kind: undefined, rest: body };
+  const c = text[0];
+  if (c === "a" || c === "b" || c === "c" || c === "d") {
+    const named = namedOf(text.slice(1));
+    if (named !== undefined) {
+      return { scheme: c === "b" || c === "d" ? "https://" : "http://", kind: named, rest: text.slice(3) };
+    }
+    const www = c === "c" || c === "d";
+    return {
+      scheme: (c === "b" || c === "d" ? "https://" : "http://") + (www ? "www." : ""),
+      kind: undefined,
+      rest: text.slice(1)
+    };
   }
   const named = namedOf(text);
   return named !== undefined
     ? { scheme: "", kind: named, rest: text.slice(2) }
     : { scheme: "", kind: undefined, rest: text };
+}
+
+const EXT_KINDS = { js: "script", mjs: "module", css: "style" };
+function assetExtKind(encoded) {
+  const parts = String(encoded).split(".");
+  if (parts.length < 2) {
+    return null;
+  }
+  return EXT_KINDS[parts[parts.length - 1]] ?? null;
 }
 
 function assetTokenOf(rest, cut) {
@@ -1222,13 +1236,14 @@ function kindOfAsset(url) {
   if (cut === -1) {
     return null;
   }
+  const seg = rest.slice(cut + 1);
   let target = "";
   try {
-    target = decodeTarget(rest.slice(cut + 1), assetTokenOf(rest, cut));
+    target = decodeTarget(seg, assetTokenOf(rest, cut));
   } catch {
     return null;
   }
-  return splitTarget(target).kind ?? "asset";
+  return splitTarget(target).kind ?? assetExtKind(seg) ?? "asset";
 }
 
 /**
@@ -1393,6 +1408,11 @@ async function serveAsset(url, request) {
   const parsed = splitTarget(target);
   if (parsed.kind !== undefined) {
     kind = parsed.kind;
+  } else {
+    const extKind = assetExtKind(rest.slice(cut + 1));
+    if (extKind !== null) {
+      kind = extKind;
+    }
   }
   target = parsed.scheme + parsed.rest;
   if (!/^https?:/i.test(target)) {
