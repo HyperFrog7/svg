@@ -968,7 +968,9 @@ function memoryLookup(href) {
   memoryCache.delete(href);
   memoryCache.set(href, held);
   try {
-    return new Response(held.body.slice(0), {
+    return new Response(
+      held.status === 204 || held.status === 205 || held.status === 304 ? null : held.body.slice(0),
+      {
       status: held.status,
       statusText: held.statusText,
       headers: held.headers
@@ -1453,6 +1455,12 @@ async function serveAssetStreamed(url, request, kind) {
       // A header the browser refuses is not a reason to lose the body.
     }
   }
+  // A null-body upstream status cannot carry even an empty stream into the
+  // Response constructor (the Maps tile-probe 500s); answer it bodyless.
+  if (entry.status === 204 || entry.status === 205 || entry.status === 304) {
+    assetStreams.delete(id);
+    return new Response(null, { status: entry.status, headers });
+  }
   stats.streamedAssets = (stats.streamedAssets ?? 0) + 1;
   return new Response(
     new ReadableStream({
@@ -1607,7 +1615,14 @@ async function serveAsset(url, request) {
       // A header the browser refuses is not a reason to lose the body.
     }
   }
-  return new Response(reply.body ?? new ArrayBuffer(0), { status: reply.status ?? 200, headers });
+  // A null-body status (204/205/304) cannot carry a body object into the
+  // Response constructor, not even an empty one: upstream tile probes and
+  // similar endpoints answer 204 with no content, and passing the relay's
+  // empty Uint8Array threw here, turning a successful fetch into a 500
+  // (measured on Google Maps tile requests).
+  const replyStatus = reply.status ?? 200;
+  const nullBody = replyStatus === 204 || replyStatus === 205 || replyStatus === 304;
+  return new Response(nullBody ? null : (reply.body ?? new ArrayBuffer(0)), { status: replyStatus, headers });
 }
 
 /**
