@@ -910,8 +910,12 @@ async function serveSubresource(url, request) {
 }
 
 async function fetchSubresource(url, request) {
-  if (streamAssets && request.headers.get("range") === null) {
-    const kind = kindOfAsset(url);
+  // A ranged request streams too when the kind is a generic asset (media
+  // elements range every seek and most first loads): the range rides to the
+  // page in the asset-stream message and comes back as a 206 head, instead
+  // of falling to the whole-body path that waits for the last byte.
+  const kind = kindOfAsset(url);
+  if (streamAssets && (request.headers.get("range") === null || kind === "asset")) {
     if (kind === "script" || kind === "asset") {
       const streamed = await serveAssetStreamed(url, request, kind);
       if (streamed !== null) {
@@ -1430,7 +1434,15 @@ async function serveAssetStreamed(url, request, kind) {
     entry.timer = setTimeout(() => resolve(null), ASSET_WAIT_MS);
   });
   assetStreams.set(id, entry);
-  channel.postMessage({ hydrogen: "hybrid", type: "asset-stream", id, url: target, kind });
+  const range = request.headers.get("range");
+  channel.postMessage({
+    hydrogen: "hybrid",
+    type: "asset-stream",
+    id,
+    url: target,
+    kind,
+    ...(range ? { range } : {})
+  });
   const opening = await head;
   if (opening === null) {
     // The page may still be fetching this: the whole-body path is about to ask
