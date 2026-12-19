@@ -1125,8 +1125,33 @@ function keepSubresource(href, answer) {
  * here and fail closed; a page and its worker update together on reload, so
  * no mixed generation is expected to survive one navigation.
  */
+const DICT = [".googlevideo.com", ".googleapis.com", "i.ytimg.com", ".github.io/", "ytimg.com/", "google.com/", ".woff2", "assets.", "static.", ".webp", ".com/", ".org/", ".net/", ".edu/", "/api/", "/vi/", ".io/", "www.", "cdn.", ".jpg", ".png", ".css", ".js", ".svg"];
+const DICT_BYTES = DICT.map((word) => new TextEncoder().encode(word));
+function dictDecode(bytes) {
+  const out = [];
+  for (let i = 0; i < bytes.length;) {
+    if (bytes[i] === 1) {
+      const idx = bytes[i + 1];
+      if (idx === 255) {
+        out.push(1);
+      } else {
+        for (const b of DICT_BYTES[idx] ?? []) {
+          out.push(b);
+        }
+      }
+      i += 2;
+    } else {
+      out.push(bytes[i]);
+      i += 1;
+    }
+  }
+  return Uint8Array.from(out);
+}
+
 function decodeTarget(encoded, token) {
-  const parts = String(encoded).split(".");
+  const dict = String(encoded).startsWith("~");
+  const body = dict ? String(encoded).slice(1) : String(encoded);
+  const parts = body.split(".");
   if (parts.length > 1 && ["js", "css", "mjs", "bin"].includes(parts[parts.length - 1])) {
     parts.pop();
   }
@@ -1139,7 +1164,7 @@ function decodeTarget(encoded, token) {
   for (let i = 0; i < bytes.length; i += 1) {
     bytes[i] ^= key[i % key.length] ^ ((i * 31) & 0xff);
   }
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder().decode(dict ? dictDecode(bytes) : bytes);
 }
 
 /**
