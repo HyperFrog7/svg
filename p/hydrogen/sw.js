@@ -1128,25 +1128,38 @@ function keepSubresource(href, answer) {
 const DICT = [".googlevideo.com", ".googleapis.com", "i.ytimg.com", ".github.io/", "ytimg.com/", "google.com/", ".woff2", "assets.", "static.", ".webp", ".com/", ".org/", ".net/", ".edu/", "/api/", "/vi/", ".io/", "www.", "cdn.", ".jpg", ".png", ".css", ".js", ".svg"];
 const DICT_BYTES = DICT.map((word) => new TextEncoder().encode(word));
 function dictDecode(bytes) {
-  const out = [];
+  let buf = new Uint8Array(Math.max(16, bytes.length * 2));
+  let o = 0;
+  const grow = (need) => {
+    if (o + need <= buf.length) return;
+    let cap = buf.length * 2 + 16;
+    while (cap < o + need) cap *= 2;
+    const next = new Uint8Array(cap);
+    next.set(buf.subarray(0, o));
+    buf = next;
+  };
   for (let i = 0; i < bytes.length;) {
     if (bytes[i] === 1) {
       const idx = bytes[i + 1];
       if (idx === 255) {
-        out.push(1);
+        grow(1);
+        buf[o++] = 1;
       } else {
-        for (const b of DICT_BYTES[idx] ?? []) {
-          out.push(b);
-        }
+        const word = DICT_BYTES[idx] ?? [];
+        grow(word.length);
+        buf.set(word, o);
+        o += word.length;
       }
       i += 2;
     } else {
-      out.push(bytes[i]);
+      grow(1);
+      buf[o++] = bytes[i];
       i += 1;
     }
   }
-  return Uint8Array.from(out);
+  return buf.subarray(0, o);
 }
+
 
 function decodeTarget(encoded, token) {
   const dict = String(encoded).startsWith("~");
