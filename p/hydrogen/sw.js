@@ -1126,7 +1126,11 @@ function keepSubresource(href, answer) {
  * no mixed generation is expected to survive one navigation.
  */
 function decodeTarget(encoded, token) {
-  let binary = String(encoded).replaceAll("-", "+").replaceAll("_", "/");
+  const parts = String(encoded).split(".");
+  if (parts.length > 1 && ["js", "css", "mjs", "bin"].includes(parts[parts.length - 1])) {
+    parts.pop();
+  }
+  let binary = parts.join("").replaceAll("-", "+").replaceAll("_", "/");
   while (binary.length % 4 !== 0) {
     binary += "=";
   }
