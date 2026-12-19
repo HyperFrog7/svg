@@ -1654,13 +1654,28 @@ async function serveDocument(url, request, route = null) {
     }
     const after = rest.slice(cut + 1);
     const edge = after.indexOf("/");
+    // The current shape: one segment of token, one encoded segment naming the
+    // whole site URL (scheme char + host + path + query) in the asset codec.
+    let decodedSeg = null;
     try {
-      target =
-        decodeURIComponent(edge === -1 ? after : after.slice(0, edge)) +
-        (edge === -1 ? "/" : after.slice(edge)) +
-        url.search;
-    } catch {
-      return plainPage(400, "that address is not readable");
+      decodedSeg = decodeURIComponent(edge === -1 ? after : after.slice(0, edge));
+    } catch {}
+    if (edge === -1 && decodedSeg !== null && (decodedSeg.startsWith("~") || decodedSeg.startsWith("^"))) {
+      try {
+        const parsed = splitTarget(decodeTarget(after, token));
+        target = parsed.scheme + parsed.rest;
+      } catch {
+        return plainPage(400, "that address is not readable");
+      }
+    } else {
+      try {
+        target =
+          decodeURIComponent(edge === -1 ? after : after.slice(0, edge)) +
+          (edge === -1 ? "/" : after.slice(edge)) +
+          url.search;
+      } catch {
+        return plainPage(400, "that address is not readable");
+      }
     }
   }
   if (!/^https?:/i.test(target)) {
