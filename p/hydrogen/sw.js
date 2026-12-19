@@ -1142,6 +1142,33 @@ function decodeTarget(encoded, token) {
   return new TextDecoder().decode(bytes);
 }
 
+/**
+ * One decoded target, split back into scheme, kind and the rest.
+ *
+ * The current mint writes one scheme char (a=http, b=https) followed by
+ * the kind mark and the URL without its scheme. The previous format
+ * (mark, then the full URL) still parses here so an address minted by a
+ * page from the previous build resolves during the rollover.
+ */
+function splitTarget(text) {
+  const namedOf = (value) => {
+    const mark = value.slice(0, 2);
+    return mark.length === 2 && mark.charAt(1) === "/" ? ASSET_KINDS[mark.charAt(0)] : undefined;
+  };
+  if (text[0] === "a" || text[0] === "b") {
+    const scheme = text[0] === "b" ? "https://" : "http://";
+    const body = text.slice(1);
+    const named = namedOf(body);
+    return named !== undefined
+      ? { scheme, kind: named, rest: body.slice(2) }
+      : { scheme, kind: undefined, rest: body };
+  }
+  const named = namedOf(text);
+  return named !== undefined
+    ? { scheme: "", kind: named, rest: text.slice(2) }
+    : { scheme: "", kind: undefined, rest: text };
+}
+
 function assetTokenOf(rest, cut) {
   try {
     return decodeURIComponent(rest.slice(0, cut));
@@ -1163,9 +1190,7 @@ function kindOfAsset(url) {
   } catch {
     return null;
   }
-  const mark = target.slice(0, 2);
-  const named = mark.length === 2 && mark.charAt(1) === "/" ? ASSET_KINDS[mark.charAt(0)] : undefined;
-  return named ?? "asset";
+  return splitTarget(target).kind ?? "asset";
 }
 
 /**
@@ -1195,10 +1220,8 @@ async function serveAssetStreamed(url, request, kind) {
   } catch {
     return null;
   }
-  const mark = target.slice(0, 2);
-  if (mark.length === 2 && mark.charAt(1) === "/" && ASSET_KINDS[mark.charAt(0)] !== undefined) {
-    target = target.slice(2);
-  }
+  const parsed = splitTarget(target);
+  target = parsed.scheme + parsed.rest;
   if (!/^https?:/i.test(target)) {
     return null;
   }
@@ -1329,12 +1352,11 @@ async function serveAsset(url, request) {
   // An address carries its kind when it has one, because the worker rewrites a
   // module's and a stylesheet's text differently from a picture's bytes, and
   // because the request the page makes to fetch them differs in its headers.
-  const mark = target.slice(0, 2);
-  const named = mark.length === 2 && mark.charAt(1) === "/" ? ASSET_KINDS[mark.charAt(0)] : undefined;
-  if (named !== undefined) {
-    kind = named;
-    target = target.slice(2);
+  const parsed = splitTarget(target);
+  if (parsed.kind !== undefined) {
+    kind = parsed.kind;
   }
+  target = parsed.scheme + parsed.rest;
   if (!/^https?:/i.test(target)) {
     return plainPage(400, "that is not an asset address");
   }
